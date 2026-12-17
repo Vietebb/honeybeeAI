@@ -42,7 +42,138 @@ const STOP_WORDS = new Set([
   "please",
   "tell",
   "about",
+  "can",
+  "you",
+  "your",
+  "give",
+  "show",
+  "find",
+  "prove",
+  "using",
+  "does",
+  "do",
+  "starting",
 ]);
+
+const GENERIC_QUERY_TOKENS = new Set([
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "sum",
+  "sums",
+  "number",
+  "numbers",
+  "integer",
+  "integers",
+  "positive",
+  "natural",
+  "value",
+  "values",
+  "math",
+  "problem",
+  "problems",
+  "question",
+  "song",
+  "songs",
+  "track",
+  "tracks",
+  "album",
+  "lyric",
+  "lyrics",
+  "olivia",
+  "rodrigo",
+]);
+
+const SOFT_TOPIC_TOKENS = new Set(["beginner", "youtube", "video", "videos"]);
+
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function hasWordMatch(text: string, token: string): boolean {
+  if (!text || !token) {
+    return false;
+  }
+  const suffix = token.length >= 4 ? "(?:s|es)?" : "";
+  const exactRe = new RegExp(
+    `(?:^|[^a-z0-9])${escapeRegExp(token)}${suffix}(?=$|[^a-z0-9])`
+  );
+  if (exactRe.test(text)) {
+    return true;
+  }
+  if (token.length >= 5 && token.endsWith("s") && !token.endsWith("ss")) {
+    const singular = token.slice(0, -1);
+    const stemRe = new RegExp(
+      `(?:^|[^a-z0-9])${escapeRegExp(singular)}(?:s|es)?(?=$|[^a-z0-9])`
+    );
+    return stemRe.test(text);
+  }
+  return false;
+}
+
+interface ChunkQueryScore {
+  rawScore: number;
+  specificMatches: number;
+  phraseMatches: number;
+  tokenCount: number;
+}
+
+function scoreChunkAgainstQuery(
+  entry: Pick<SeedCorpusEntry | KnowledgeChunk, "title" | "topic" | "content" | "metadata">,
+  query: string
+): ChunkQueryScore {
+  const tokens = tokenizeSearchQuery(query);
+  const lowerQuery = query.toLowerCase();
+  const titleLower = entry.title.toLowerCase();
+  const topicLower = entry.topic.toLowerCase();
+  const contentLower = entry.content.toLowerCase();
+  const keywords = Array.isArray(entry.metadata?.keywords)
+    ? entry.metadata.keywords.map((k) => String(k).toLowerCase())
+    : [];
+
+  let rawScore = 0;
+  let specificMatches = 0;
+  let phraseMatches = 0;
+
+  for (const token of tokens) {
+    const isGeneric = GENERIC_QUERY_TOKENS.has(token);
+    const isSoft = SOFT_TOPIC_TOKENS.has(token);
+    const weight = isGeneric ? 0.15 : isSoft ? 0.3 : 1.0;
+
+    if (hasWordMatch(titleLower, token)) {
+      rawScore += 4 * weight;
+      if (!isGeneric && !isSoft) specificMatches += 1;
+    }
+    if (hasWordMatch(topicLower, token)) {
+      rawScore += 3 * weight;
+      if (!isGeneric && !isSoft) specificMatches += 1;
+    }
+    if (keywords.some((kw) => hasWordMatch(kw, token))) {
+      rawScore += 3.5 * weight;
+      if (!isGeneric && !isSoft) specificMatches += 1;
+    }
+    if (hasWordMatch(contentLower, token)) {
+      rawScore += 1.5 * weight;
+      if (!isGeneric && !isSoft) specificMatches += 1;
+    }
+  }
+
+  for (const kw of keywords) {
+    if (kw.includes(" ") && lowerQuery.includes(kw)) {
+      rawScore += 6;
+      phraseMatches += 1;
+    }
+  }
+
+  return {
+    rawScore,
+    specificMatches,
+    phraseMatches,
+    tokenCount: tokens.length,
+  };
+}
 
 export function resetKnowledgeSeedCacheForTests(): void {
   // WeakSet / WeakMap entries automatically drop when test mock objects are GC'd;
@@ -111,57 +242,53 @@ export function rankSeedChunksByQuery(
   query: string,
   matchCount = 4
 ): KnowledgeChunk[] {
+  const cleanQuery = query.trim();
+  if (!cleanQuery) {
+    return [];
+  }
+
   const domainEntries = entries.filter((e) => e.domain === domain);
-  const tokens = tokenizeSearchQuery(query);
-  const lowerQuery = query.toLowerCase();
-
-  const scored = domainEntries.map((entry, idx) => {
-    const titleLower = entry.title.toLowerCase();
-    const topicLower = entry.topic.toLowerCase();
-    const contentLower = entry.content.toLowerCase();
-    const keywords = Array.isArray(entry.metadata?.keywords)
-      ? entry.metadata.keywords.map((k) => String(k).toLowerCase())
-      : [];
-
-    let rawScore = 0;
-    for (const token of tokens) {
-      if (titleLower.includes(token)) rawScore += 4;
-      if (topicLower.includes(token)) rawScore += 3;
-      if (keywords.some((kw) => kw.includes(token))) rawScore += 3.5;
-      if (contentLower.includes(token)) rawScore += 1.5;
-    }
-
-    for (const kw of keywords) {
-      if (kw.includes(" ") && lowerQuery.includes(kw)) {
-        rawScore += 6;
+  const scored = domainEntries
+    .map((entry, idx) => {
+      const score = scoreChunkAgainstQuery(entry, cleanQuery);
+      if (
+        score.rawScore < 3 ||
+        (score.specificMatches === 0 && score.phraseMatches === 0)
+      ) {
+        return null;
       }
-    }
 
-    const normalizedSimilarity =
-      tokens.length === 0
-        ? Math.max(0.2, 0.5 - idx * 0.03)
-        : Math.min(0.99, Number((0.2 + rawScore / (tokens.length * 6 + 4)).toFixed(4)));
+      const denom = Math.max(1, score.tokenCount) * 6 + 4;
+      const normalizedSimilarity = Math.min(
+        0.99,
+        Number((0.2 + score.rawScore / denom).toFixed(4))
+      );
 
-    const chunkId =
-      "id" in entry && typeof entry.id === "string"
-        ? entry.id
-        : `seed-${domain}-${idx + 1}`;
+      if (normalizedSimilarity < 0.28) {
+        return null;
+      }
 
-    return {
-      chunk: {
-        id: chunkId,
-        domain,
-        title: entry.title,
-        topic: entry.topic,
-        content: entry.content,
-        sourceUrl: entry.sourceUrl ?? null,
-        metadata: entry.metadata ?? {},
-        similarity: normalizedSimilarity,
-      } satisfies KnowledgeChunk,
-      rawScore,
-      idx,
-    };
-  });
+      const chunkId =
+        "id" in entry && typeof entry.id === "string"
+          ? entry.id
+          : `seed-${domain}-${idx + 1}`;
+
+      return {
+        chunk: {
+          id: chunkId,
+          domain,
+          title: entry.title,
+          topic: entry.topic,
+          content: entry.content,
+          sourceUrl: entry.sourceUrl ?? null,
+          metadata: entry.metadata ?? {},
+          similarity: normalizedSimilarity,
+        } satisfies KnowledgeChunk,
+        rawScore: score.rawScore,
+        idx,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null);
 
   scored.sort((a, b) => {
     if (b.rawScore !== a.rawScore) {
@@ -297,6 +424,9 @@ export async function retrieveKnowledge(
 ): Promise<KnowledgeChunk[]> {
   const matchCount = Math.max(1, Math.min(params.matchCount ?? 4, 12));
   const cleanQuery = params.query.trim();
+  if (!cleanQuery) {
+    return [];
+  }
 
   try {
     await ensureKnowledgeSeeded(supabaseAdmin);
@@ -304,9 +434,7 @@ export async function retrieveKnowledge(
     // Allow RPC or local fallback even if a test mock omits table select()
   }
 
-  const queryEmbedding = cleanQuery
-    ? await computeOpenAIEmbedding384(cleanQuery)
-    : null;
+  const queryEmbedding = await computeOpenAIEmbedding384(cleanQuery);
 
   try {
     const { data, error } = await supabaseAdmin.rpc(
@@ -320,11 +448,30 @@ export async function retrieveKnowledge(
     );
 
     if (!error && Array.isArray(data) && data.length > 0) {
-      return (data as RawKnowledgeRow[])
-        .map((row, idx) =>
-          mapRowToKnowledgeChunk(row, Math.max(0.3, 0.9 - idx * 0.1))
-        )
-        .slice(0, matchCount);
+      const mapped = (data as RawKnowledgeRow[]).map((row) =>
+        mapRowToKnowledgeChunk(row, 0)
+      );
+      const filtered = mapped.filter((chunk) => {
+        const lexical = scoreChunkAgainstQuery(chunk, cleanQuery);
+        const hasLexical =
+          lexical.rawScore >= 3 &&
+          (lexical.specificMatches > 0 || lexical.phraseMatches > 0);
+        if (hasLexical) {
+          return true;
+        }
+        if (
+          chunk.similarity >= 0.25 &&
+          (lexical.specificMatches > 0 || lexical.phraseMatches > 0)
+        ) {
+          return true;
+        }
+        if (queryEmbedding !== null && chunk.similarity >= 0.35) {
+          return true;
+        }
+        return false;
+      });
+
+      return filtered.slice(0, matchCount);
     }
   } catch {
     // Fall through to domain table keyword ranking
@@ -335,7 +482,7 @@ export async function retrieveKnowledge(
       .from("hb_knowledge_chunks")
       .select("id, domain, title, topic, content, source_url, metadata")
       .eq("domain", params.domain)
-      .limit(40);
+      .limit(100);
 
     if (!tableError && Array.isArray(domainRows) && domainRows.length > 0) {
       const mapped = (domainRows as RawKnowledgeRow[]).map((r) =>

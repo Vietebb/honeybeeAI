@@ -192,11 +192,16 @@ describe("Prompts & Redirect Builder", () => {
     );
 
     expect(proofPrompt).toContain("ABSOLUTE ZERO-CODE RULE");
+    expect(proofPrompt).toContain("$...$");
+    expect(proofPrompt).toContain("$$...$$");
     expect(proofPrompt).toContain("l <= i* < j* <= r");
     expect(proofPrompt).toContain(cpChunk.sourceUrl!);
 
     const lyricPrompt = buildHoneybeeSystemPrompt("lyric", [], EMPTY_WHITEBOARD_STATE);
     expect(lyricPrompt).toContain("LYRIC MODE");
+    expect(lyricPrompt).toContain("SOUR (2021)");
+    expect(lyricPrompt).toContain("GUTS (2023)");
+    expect(lyricPrompt).toContain("you seem pretty sad for a girl so in love");
     expect(lyricPrompt).toContain("NEVER fabricate");
   });
 
@@ -400,17 +405,25 @@ describe("streamHoneybeeCompletion & checkInferenceHealth", () => {
 });
 
 describe("RAG Seed Corpus & Retriever", () => {
-  it("contains rich Olivia SOUR/GUTS and zero-code CP math chunks with verified YouTube URLs", () => {
-    expect(HONEYBEE_SEED_CORPUS.length).toBeGreaterThanOrEqual(16);
+  it("contains rich Olivia SOUR/GUTS/OR3 2026 and zero-code CP/pure-math chunks", () => {
+    expect(HONEYBEE_SEED_CORPUS.length).toBeGreaterThanOrEqual(34);
     const olivia = HONEYBEE_SEED_CORPUS.filter((c) => c.domain === "olivia_lyric");
     const cp = HONEYBEE_SEED_CORPUS.filter((c) => c.domain === "cp_math");
-    expect(olivia.length).toBeGreaterThanOrEqual(8);
-    expect(cp.length).toBeGreaterThanOrEqual(8);
+    expect(olivia.length).toBeGreaterThanOrEqual(20);
+    expect(cp.length).toBeGreaterThanOrEqual(14);
 
     for (const chunk of cp) {
       expect(chunk.content).not.toContain("```");
-      expect(chunk.sourceUrl).toMatch(/^https:\/\/(www\.)?(youtube\.com|tle-eliminators\.com)\//);
+      expect(chunk.sourceUrl).toMatch(
+        /^https:\/\/(www\.)?(youtube\.com|tle-eliminators\.com|en\.wikipedia\.org|cp-algorithms\.com)\//
+      );
     }
+
+    const corpusText = olivia.map((c) => `${c.title} ${c.content}`).join("\n");
+    expect(corpusText).toContain("you seem pretty sad for a girl so in love");
+    expect(corpusText).toContain("Robert Smith");
+    expect(corpusText).toContain("Honeybee");
+    expect(corpusText).toContain("Cigarette Smoke");
   });
 
   it("seeds idempotently and ranks relevant chunks on $0 FTS fallback", async () => {
@@ -455,6 +468,7 @@ describe("RAG Seed Corpus & Retriever", () => {
 
     expect(insertCallCount).toBe(1);
     expect(dbRows.length).toBe(HONEYBEE_SEED_CORPUS.length);
+    expect(dbRows.length).toBeGreaterThanOrEqual(34);
 
     const cpMatches = await retrieveKnowledge(mockAdmin, {
       domain: "cp_math",
@@ -473,5 +487,137 @@ describe("RAG Seed Corpus & Retriever", () => {
       2
     );
     expect(rankedOlivia[0]?.title.toLowerCase()).toContain("vampire");
+
+    const honeybeeMatches = await retrieveKnowledge(mockAdmin, {
+      domain: "olivia_lyric",
+      query: "honeybee",
+      matchCount: 2,
+    });
+    expect(honeybeeMatches.length).toBeGreaterThanOrEqual(1);
+    expect(honeybeeMatches[0]?.title.toLowerCase()).toContain("honeybee");
+
+    const robertSmithMatches = await retrieveKnowledge(mockAdmin, {
+      domain: "olivia_lyric",
+      query: "What's Wrong With Me Robert Smith The Cure",
+      matchCount: 3,
+    });
+    expect(robertSmithMatches.length).toBeGreaterThanOrEqual(1);
+    expect(
+      robertSmithMatches.some((m) => m.content.includes("Robert Smith"))
+    ).toBe(true);
+
+    const twoPointersMatches = await retrieveKnowledge(mockAdmin, {
+      domain: "cp_math",
+      query: "two pointers",
+      matchCount: 2,
+    });
+    expect(twoPointersMatches[0]?.title.toLowerCase()).toContain("two pointers");
+
+    const slidingWindowMatches = await retrieveKnowledge(mockAdmin, {
+      domain: "cp_math",
+      query: "sliding window beginner youtube",
+      matchCount: 2,
+    });
+    expect(slidingWindowMatches[0]?.title.toLowerCase()).toContain("sliding window");
+  });
+
+  it("enforces strict RAG threshold: drops unrelated noise and keeps pure odd-sum induction clean", async () => {
+    const emptyQuantum = rankSeedChunksByQuery(
+      HONEYBEE_SEED_CORPUS,
+      "cp_math",
+      "explain how quantum gravity curves spacetime",
+      4
+    );
+    expect(emptyQuantum).toEqual([]);
+
+    const emptyTwoIntegers = rankSeedChunksByQuery(
+      HONEYBEE_SEED_CORPUS,
+      "cp_math",
+      "sum of two integers",
+      4
+    );
+    expect(emptyTwoIntegers).toEqual([]);
+
+    const emptyBlank = rankSeedChunksByQuery(HONEYBEE_SEED_CORPUS, "olivia_lyric", "   ", 4);
+    expect(emptyBlank).toEqual([]);
+
+    const oddSumMatches = rankSeedChunksByQuery(
+      HONEYBEE_SEED_CORPUS,
+      "cp_math",
+      "sum of k consecutive odd natural numbers starting from 1",
+      4
+    );
+    expect(oddSumMatches.length).toBe(1);
+    expect(oddSumMatches[0]?.title).toContain("Sum of Consecutive Odd Numbers");
+    expect(oddSumMatches.some((m) => /dynamic programming|binary search/i.test(m.title))).toBe(false);
+
+    const noisyRpcAdmin = {
+      from() {
+        return {
+          select: async () => ({
+            data: HONEYBEE_SEED_CORPUS.map((e, i) => ({
+              id: `row-${i}`,
+              domain: e.domain,
+              title: e.title,
+            })),
+            error: null,
+          }),
+        };
+      },
+      async rpc(_fn: string, params: Record<string, unknown>) {
+        const q = String(params.p_query_text ?? "").toLowerCase();
+        const isOddQuery = q.includes("odd");
+        return {
+          data: [
+            {
+              id: "odd-1",
+              domain: "cp_math",
+              title: "Mathematical Induction & Sum of Consecutive Odd Numbers",
+              topic: "Induction, Telescoping & Odd Sums",
+              content: "Sum of first k consecutive odd numbers equals k^2.",
+              source_url: "https://en.wikipedia.org/wiki/Mathematical_induction",
+              metadata: { keywords: ["odd numbers", "consecutive odd", "induction"] },
+              similarity: isOddQuery ? 0.72 : 0.6,
+            },
+            {
+              id: "dp-noise",
+              domain: "cp_math",
+              title: "Dynamic Programming Foundations — DAG States & Recurrence Transitions",
+              topic: "Dynamic Programming",
+              content: "DP subproblems form a DAG.",
+              source_url: "https://www.youtube.com/watch?v=OzuHsOzuzIE",
+              metadata: { keywords: ["dynamic programming", "dp", "youtube"] },
+              similarity: 0.0,
+            },
+            {
+              id: "prefix-noise",
+              domain: "cp_math",
+              title: "Prefix Sums & Algebraic Cancellation — Subarray Sum Equals K",
+              topic: "Prefix Sums",
+              content: "Prefix sum P[r] - P[l].",
+              source_url: "https://www.youtube.com/watch?v=fFVZt-6sgyo",
+              metadata: { keywords: ["prefix sum"] },
+              similarity: 0.25,
+            },
+          ],
+          error: null,
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const filteredRpc = await retrieveKnowledge(noisyRpcAdmin, {
+      domain: "cp_math",
+      query: "sum of k consecutive odd natural numbers starting from 1",
+      matchCount: 4,
+    });
+    expect(filteredRpc.length).toBe(1);
+    expect(filteredRpc[0]?.id).toBe("odd-1");
+
+    const unmatchedRpc = await retrieveKnowledge(noisyRpcAdmin, {
+      domain: "cp_math",
+      query: "sum of two integers",
+      matchCount: 4,
+    });
+    expect(unmatchedRpc).toEqual([]);
   });
 });
