@@ -11,8 +11,6 @@ Deploy:
   modal deploy ml/modal/serve_honeybee.py
 """
 
-from __future__ import annotations
-
 import hmac
 import json
 import os
@@ -20,7 +18,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Dict, List, Optional
 
 import modal
 
@@ -102,7 +100,7 @@ class HoneybeeInferenceService:
             self.tokenizer.pad_token = self.tokenizer.eos_token
         self.model.eval()
 
-    def _verify_bearer(self, auth_header: str | None) -> bool:
+    def _verify_bearer(self, auth_header: Optional[str]) -> bool:
         expected = os.environ.get("INFERENCE_API_KEY", "").strip()
         if not expected:
             return False
@@ -126,7 +124,7 @@ class HoneybeeInferenceService:
 
         class ChatCompletionRequest(BaseModel):
             model: str = MODEL_ID
-            messages: list[ChatMessage]
+            messages: List[ChatMessage]
             stream: bool = True
             temperature: float = Field(default=0.6, ge=0.0, le=1.5)
             max_tokens: int = Field(default=1024, ge=1, le=2048)
@@ -138,11 +136,11 @@ class HoneybeeInferenceService:
             def __call__(self, input_ids, scores, **kwargs) -> bool:
                 return self.cancel_event.is_set()
 
-        def require_auth(authorization: str | None) -> None:
+        def require_auth(authorization: Optional[str]) -> None:
             if not self._verify_bearer(authorization):
                 raise HTTPException(status_code=401, detail="Invalid or missing Bearer token")
 
-        def build_inputs(messages: list[ChatMessage]) -> dict[str, Any]:
+        def build_inputs(messages: List[ChatMessage]) -> Dict[str, Any]:
             chat_dicts = [{"role": m.role, "content": m.content} for m in messages]
             rendered = self.tokenizer.apply_chat_template(
                 chat_dicts,
@@ -153,7 +151,7 @@ class HoneybeeInferenceService:
             return {k: v.to(self.model.device) for k, v in encoded.items()}
 
         @web_app.get("/health")
-        async def health() -> dict[str, Any]:
+        async def health() -> Dict[str, Any]:
             return {
                 "ok": True,
                 "model": MODEL_ID,
@@ -163,7 +161,7 @@ class HoneybeeInferenceService:
             }
 
         @web_app.get("/v1/models")
-        async def list_models(authorization: str | None = Header(default=None)):
+        async def list_models(authorization: Optional[str] = Header(default=None)):
             require_auth(authorization)
             return {
                 "object": "list",
@@ -181,7 +179,7 @@ class HoneybeeInferenceService:
         async def chat_completions(
             body: ChatCompletionRequest,
             request: Request,
-            authorization: str | None = Header(default=None),
+            authorization: Optional[str] = Header(default=None),
         ):
             require_auth(authorization)
             if not body.messages:
@@ -231,7 +229,7 @@ class HoneybeeInferenceService:
                 [CancelOnDisconnectCriteria(cancel_event)]
             )
 
-            gen_kwargs: dict[str, Any] = {
+            gen_kwargs: Dict[str, Any] = {
                 **inputs,
                 "streamer": streamer,
                 "max_new_tokens": body.max_tokens,
