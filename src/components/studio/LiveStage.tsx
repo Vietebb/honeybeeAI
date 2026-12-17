@@ -1,8 +1,9 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
+  BookOpenCheck,
   ChevronDown,
   ChevronRight,
   Cpu,
@@ -13,6 +14,7 @@ import {
   Youtube,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { MathMarkdown } from "./MathMarkdown";
 import type { HoneybeeMode, RagCitation, RoomMessage } from "./types";
 
 interface StarterPrompt {
@@ -24,27 +26,27 @@ interface StarterPrompt {
 const STARTER_PROMPTS: StarterPrompt[] = [
   {
     mode: "lyric",
-    tag: "SOUR · Bridge Craft",
+    tag: "OR3 · Track 3 · Honeybee",
     prompt:
-      "Break down the bridge in 'drivers license' and why the harmonic shift hits so hard.",
+      "Break down 'Honeybee' and the two-half arc of Olivia Rodrigo's 'you seem pretty sad for a girl so in love'",
   },
   {
     mode: "lyric",
-    tag: "GUTS · Storytelling",
+    tag: "OR3 · Robert Smith Feature",
     prompt:
-      "Compare how Olivia Rodrigo uses hyper-specific imagery in 'vampire' vs 'deja vu'.",
+      "Why does 'What's Wrong With Me?' on Olivia's new album feature Robert Smith of The Cure?",
+  },
+  {
+    mode: "proof",
+    tag: "Number Theory · Induction",
+    prompt:
+      "What is the sum of k consecutive odd natural numbers starting from 1? Prove it without code.",
   },
   {
     mode: "proof",
     tag: "LeetCode · Two Pointers",
     prompt:
       "Prove why the greedy two-pointer move in Container With Most Water never misses the optimal pair (no code).",
-  },
-  {
-    mode: "proof",
-    tag: "Codeforces · Sliding Window",
-    prompt:
-      "Explain the invariant behind variable-length sliding window and share a beginner YouTube tutorial.",
   },
 ];
 
@@ -60,115 +62,6 @@ interface LiveStageProps {
   onRetryHydrate: () => void;
   onRetryRun: () => void;
   onDismissError: () => void;
-}
-
-function renderInlineSegments(text: string) {
-  const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^)]+\))/g);
-  return parts.map((part, idx) => {
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      return (
-        <strong key={idx} className="font-semibold text-ink-primary">
-          {part.slice(2, -2)}
-        </strong>
-      );
-    }
-    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
-      return (
-        <code
-          key={idx}
-          className="rounded bg-elevated px-1.5 py-0.5 font-mono text-[0.85em] text-ink-primary"
-        >
-          {part.slice(1, -1)}
-        </code>
-      );
-    }
-    const linkMatch = /^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/.exec(part);
-    if (linkMatch) {
-      return (
-        <a
-          key={idx}
-          href={linkMatch[2]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 underline decoration-proof/70 underline-offset-4 hover:text-proof"
-        >
-          <span>{linkMatch[1]}</span>
-          <ExternalLink className="h-3 w-3" />
-        </a>
-      );
-    }
-    return <Fragment key={idx}>{part}</Fragment>;
-  });
-}
-
-function stripProofCodeBlocks(text: string): string {
-  return text.replace(/```[\s\S]*?```/g, "").trim();
-}
-
-function FormattedAnswerBody({
-  text,
-  mode,
-}: {
-  text: string;
-  mode: HoneybeeMode;
-}) {
-  const cleaned = mode === "proof" ? stripProofCodeBlocks(text) : text;
-  const blocks = cleaned.split(/\n{2,}/).filter((b) => b.trim().length > 0);
-
-  if (blocks.length === 0) {
-    return null;
-  }
-
-  return (
-    <div className="space-y-3 text-[15px] leading-relaxed text-ink-primary">
-      {blocks.map((block, bIdx) => {
-        const lines = block.split("\n");
-        const isQuote = lines.every((line) => line.trim().startsWith(">"));
-        if (isQuote) {
-          const quoteBody = lines
-            .map((l) => l.replace(/^\s*>\s?/, ""))
-            .join(" ");
-          return (
-            <blockquote
-              key={bIdx}
-              className={cn(
-                "border-l-2 pl-4 py-1",
-                mode === "proof"
-                  ? "border-proof bg-proof/5 text-ink-primary"
-                  : "border-lyric bg-lyric/5 font-serif italic text-ink-primary"
-              )}
-            >
-              {renderInlineSegments(quoteBody)}
-            </blockquote>
-          );
-        }
-
-        const isBulletList = lines.every((line) =>
-          /^\s*[-*•]\s+/.test(line)
-        );
-        if (isBulletList) {
-          return (
-            <ul key={bIdx} className="space-y-1.5 pl-4">
-              {lines.map((line, lIdx) => (
-                <li
-                  key={lIdx}
-                  className="list-disc text-ink-primary/95 marker:text-ink-secondary"
-                >
-                  {renderInlineSegments(line.replace(/^\s*[-*•]\s+/, ""))}
-                </li>
-              ))}
-            </ul>
-          );
-        }
-
-        return (
-          <p key={bIdx} className="whitespace-pre-wrap break-words">
-            {renderInlineSegments(block)}
-          </p>
-        );
-      })}
-    </div>
-  );
 }
 
 function ThinkingTape({
@@ -188,7 +81,7 @@ function ThinkingTape({
   return (
     <div
       className={cn(
-        "mb-3 rounded-md border border-hairline bg-surface",
+        "mb-3 rounded-md border border-hairline bg-canvas/50",
         mode === "proof" ? "border-l-2 border-l-proof" : "border-l-2 border-l-lyric"
       )}
     >
@@ -215,28 +108,61 @@ function ThinkingTape({
       </button>
 
       {isExpanded && (
-        <div className="border-t border-hairline px-3 py-2.5 font-mono text-xs leading-relaxed text-ink-secondary whitespace-pre-wrap break-words">
-          {thinkingText || (isStreaming ? "Opening reasoning tape..." : "")}
+        <div className="border-t border-hairline px-3 py-2.5">
+          <MathMarkdown
+            content={thinkingText || (isStreaming ? "Opening reasoning tape..." : "")}
+            mode={mode}
+            variant="thinking"
+          />
         </div>
       )}
     </div>
   );
 }
 
-function CitationStrip({ citations }: { citations: RagCitation[] }) {
+function CitationStrip({
+  citations,
+  mode,
+}: {
+  citations: RagCitation[];
+  mode: HoneybeeMode;
+}) {
   if (!citations || citations.length === 0) return null;
 
+  const isProof = mode === "proof";
+
   return (
-    <div className="mt-4 border-t border-hairline pt-3">
-      <p className="mb-2 font-mono text-[11px] uppercase tracking-wider text-ink-muted">
-        Grounded References
-      </p>
+    <section
+      aria-label={`Sources used (${citations.length})`}
+      className={cn(
+        "mt-4 rounded-xl border p-3 sm:p-3.5",
+        isProof
+          ? "border-proof/45 bg-proof/10"
+          : "border-lyric/45 bg-lyric/10"
+      )}
+    >
+      <div className="mb-2.5 flex items-center gap-2">
+        <BookOpenCheck
+          className={cn("h-3.5 w-3.5 shrink-0", isProof ? "text-proof" : "text-lyric")}
+          aria-hidden="true"
+        />
+        <p
+          className={cn(
+            "font-mono text-[11px] font-semibold uppercase tracking-wider",
+            isProof ? "text-proof" : "text-lyric"
+          )}
+        >
+          SOURCES USED ({citations.length})
+        </p>
+      </div>
+
       <div className="grid gap-2 sm:grid-cols-2">
         {citations.map((cit) => {
           const isYouTube =
             cit.sourceUrl?.includes("youtube.com") ||
             cit.sourceUrl?.includes("youtu.be");
-          const isProof = cit.domain === "cp_math";
+          const isMath = cit.domain === "cp_math";
+
           if (cit.sourceUrl) {
             return (
               <a
@@ -244,13 +170,18 @@ function CitationStrip({ citations }: { citations: RagCitation[] }) {
                 href={cit.sourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex min-h-[44px] items-start justify-between gap-2 rounded-md border border-hairline bg-elevated px-3 py-2 text-xs transition-colors duration-150 hover:border-proof/70"
+                className={cn(
+                  "flex min-h-[44px] items-start justify-between gap-2 rounded-md border bg-elevated px-3 py-2 text-xs transition-colors duration-150",
+                  isProof
+                    ? "border-proof/35 hover:border-proof"
+                    : "border-lyric/35 hover:border-lyric"
+                )}
               >
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 font-medium text-ink-primary break-words">
                     {isYouTube ? (
                       <Youtube className="h-3.5 w-3.5 shrink-0 text-proof" />
-                    ) : isProof ? (
+                    ) : isMath ? (
                       <Sigma className="h-3.5 w-3.5 shrink-0 text-proof" />
                     ) : (
                       <Music2 className="h-3.5 w-3.5 shrink-0 text-lyric" />
@@ -262,7 +193,13 @@ function CitationStrip({ citations }: { citations: RagCitation[] }) {
                     {cit.topic}
                   </span>
                 </span>
-                <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                <ExternalLink
+                  className={cn(
+                    "mt-0.5 h-3.5 w-3.5 shrink-0",
+                    isProof ? "text-proof" : "text-lyric"
+                  )}
+                  aria-hidden="true"
+                />
               </a>
             );
           }
@@ -270,19 +207,29 @@ function CitationStrip({ citations }: { citations: RagCitation[] }) {
           return (
             <div
               key={cit.id}
-              className="rounded-md border border-hairline bg-elevated px-3 py-2 text-xs"
+              className={cn(
+                "flex min-h-[44px] items-start gap-2 rounded-md border bg-elevated px-3 py-2 text-xs",
+                isProof ? "border-proof/30" : "border-lyric/30"
+              )}
             >
-              <p className="font-medium text-ink-primary break-words">
-                {cit.title}
-              </p>
-              <p className="mt-0.5 font-mono text-[10px] text-ink-secondary">
-                {cit.topic}
-              </p>
+              {isMath ? (
+                <Sigma className="mt-0.5 h-3.5 w-3.5 shrink-0 text-proof" />
+              ) : (
+                <Music2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lyric" />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-ink-primary break-words">
+                  {cit.title}
+                </p>
+                <p className="mt-0.5 font-mono text-[10px] text-ink-secondary">
+                  {cit.topic}
+                </p>
+              </div>
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -328,7 +275,7 @@ export function LiveStage({
     <main
       id="main-stage"
       aria-label="Live Thinking and Answer Stage"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-hairline bg-surface"
+      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border border-hairline bg-surface"
     >
       {/* GPU Waking Banner */}
       {wakingMessage && (
@@ -412,17 +359,17 @@ export function LiveStage({
             >
               {mode === "proof"
                 ? "Proof Mode · Zero-Code Math Intuition"
-                : "Lyric Mode · SOUR & GUTS Studio Notes"}
+                : "Lyric Mode · Olivia Rodrigo Studio Notes"}
             </span>
             <h2 className="font-serif text-2xl font-medium tracking-tight text-ink-primary sm:text-3xl">
-              The tape is rolling. Queue a prompt to watch honeybeeAI think live.
+              The tape is rolling. Send a prompt to watch honeybeeAI think live.
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
               Every spectator sees the live{" "}
               <span className="font-mono text-xs text-ink-primary">
                 &lt;think&gt;
               </span>{" "}
-              reasoning stream, pinned whiteboard memory, and mid-stream redirects together.
+              reasoning stream, grounded citations, and mid-stream redirects together.
             </p>
 
             {/* Empty State Starter Prompt Chips */}
@@ -543,15 +490,19 @@ export function LiveStage({
                     mode={msg.mode}
                   />
 
-                  {wakingMessage && isStreamingMsg && !msg.thinkingText && !msg.answerText ? (
+                  {wakingMessage &&
+                  isStreamingMsg &&
+                  !msg.thinkingText &&
+                  !msg.answerText ? (
                     <div className="space-y-2 py-2" aria-hidden="true">
                       <div className="h-4 w-3/4 animate-pulse rounded bg-elevated" />
                       <div className="h-4 w-1/2 animate-pulse rounded bg-elevated" />
                     </div>
                   ) : (
-                    <FormattedAnswerBody
-                      text={msg.answerText}
+                    <MathMarkdown
+                      content={msg.answerText}
                       mode={msg.mode}
+                      variant="answer"
                     />
                   )}
 
@@ -562,7 +513,10 @@ export function LiveStage({
                     />
                   )}
 
-                  <CitationStrip citations={msg.ragCitations} />
+                  <CitationStrip
+                    citations={msg.ragCitations}
+                    mode={msg.mode}
+                  />
                 </article>
               );
             })}

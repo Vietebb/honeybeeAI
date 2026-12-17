@@ -50,6 +50,7 @@ export interface RoomDetail {
   mode: HoneybeeMode;
   activeDriverId: string | null;
   activeDriverHandle: string | null;
+  activeDriverExpiresAt: string | null;
   activeRunId: string | null;
   whiteboard: WhiteboardState;
   isPublic: boolean;
@@ -153,4 +154,5 @@ export interface WhiteboardUpdatedEvent {
 export interface DriverChangedEvent {
   activeDriverId: string | null;
   activeDriverHandle: string | null;
+  activeDriverExpiresAt: string | null;
 }

@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Copy, Plus, Radio, Users } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  Home,
+  Plus,
+  Radio,
+  Users,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { HoneybeeMode, RoomDetail, SessionUser } from "./types";
 
@@ -28,8 +36,37 @@ export function StudioHeader({
   onOpenCreateRoom,
 }: StudioHeaderProps) {
   const [copied, setCopied] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
+
   const currentMode: HoneybeeMode = room?.mode ?? "lyric";
   const isLive = Boolean(room?.activeRunId);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handlePointerDown(event: PointerEvent) {
+      if (
+        menuContainerRef.current &&
+        !menuContainerRef.current.contains(event.target as Node)
+      ) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   async function handleCopyInvite() {
     if (!room) return;
@@ -47,9 +84,9 @@ export function StudioHeader({
   }
 
   return (
-    <header className="border-b border-hairline bg-surface px-3 py-2.5 sm:px-5">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2.5">
-        {/* Left: Brand + Room Title + Copy Invite + New Room */}
+    <header className="border-b border-hairline bg-surface px-3 py-2 sm:px-5">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2">
+        {/* Left: Brand + Room Title + Subtle Rooms Dropdown */}
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:gap-3">
           <Link
             href="/"
@@ -82,35 +119,74 @@ export function StudioHeader({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5">
+          {/* Subtle Rooms Dropdown */}
+          <div ref={menuContainerRef} className="relative">
             <button
               type="button"
-              onClick={handleCopyInvite}
-              disabled={!room}
-              aria-label="Copy room invite link"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-hairline bg-elevated px-3 text-xs font-medium text-ink-primary transition-colors duration-150 hover:border-border-strong disabled:opacity-50"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((prev) => !prev)}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-hairline bg-elevated px-3 text-xs font-medium text-ink-secondary transition-colors duration-150 hover:border-border-strong hover:text-ink-primary"
             >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-proof" />
-                  <span className="text-proof">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5 text-ink-secondary" />
-                  <span>Invite</span>
-                </>
-              )}
+              <span>Rooms</span>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 transition-transform duration-150",
+                  menuOpen && "rotate-180"
+                )}
+              />
             </button>
 
-            <button
-              type="button"
-              onClick={onOpenCreateRoom}
-              className="inline-flex min-h-[44px] items-center gap-1 rounded-md border border-hairline bg-elevated px-3 text-xs font-medium text-ink-primary transition-colors duration-150 hover:border-border-strong"
-            >
-              <Plus className="h-3.5 w-3.5 text-lyric" />
-              <span>New Room</span>
-            </button>
+            {menuOpen && (
+              <div
+                role="menu"
+                aria-label="Room actions"
+                className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 rounded-xl border border-border-strong bg-elevated p-1.5 shadow-lg"
+              >
+                <Link
+                  href="/"
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-xs font-medium text-ink-primary transition-colors hover:bg-surface"
+                >
+                  <Home className="h-3.5 w-3.5 text-ink-secondary" />
+                  <span>Main Stage (/)</span>
+                </Link>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!room}
+                  onClick={() => void handleCopyInvite()}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface disabled:opacity-50"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-proof" />
+                      <span className="text-proof">Copied Invite Link</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5 text-ink-secondary" />
+                      <span>Copy Invite Link</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onOpenCreateRoom();
+                  }}
+                  className="flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface"
+                >
+                  <Plus className="h-3.5 w-3.5 text-lyric" />
+                  <span>+ New Private Room</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

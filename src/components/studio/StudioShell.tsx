@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { ListOrdered, Pin, Radio } from "lucide-react";
+import { ListOrdered, Radio } from "lucide-react";
 import {
   subscribeToRoomChannel,
   type RoomChannelSubscription,
@@ -30,31 +30,31 @@ import type {
   SessionUser,
   TokenDeltaEvent,
 } from "./types";
-import { WhiteboardRail } from "./WhiteboardRail";
 
 interface StudioShellProps {
   slug: string;
 }
 
-type MobileTab = "stage" | "queue" | "board";
-type TabletRightTab = "queue" | "board";
+type MobileTab = "stage" | "queue";
 
 export function StudioShell({ slug }: StudioShellProps) {
   const [state, dispatch] = useReducer(studioReducer, initialStudioState);
 
   const [mobileTab, setMobileTab] = useState<MobileTab>("stage");
-  const [tabletTab, setTabletTab] = useState<TabletRightTab>("queue");
 
   // Preserved user drafts
   const [promptDraft, setPromptDraft] = useState("");
   const [promptModeOverride, setPromptModeOverride] =
     useState<HoneybeeMode | null>(null);
+  const [railQueueDraft, setRailQueueDraft] = useState("");
   const [steerDraft, setSteerDraft] = useState("");
 
   // Pending & inline error states
   const [isModePending, setIsModePending] = useState(false);
-  const [isQueuePending, setIsQueuePending] = useState(false);
-  const [queueError, setQueueError] = useState<string | null>(null);
+  const [isSendPending, setIsSendPending] = useState(false);
+  const [promptError, setPromptError] = useState<string | null>(null);
+  const [isRailQueuePending, setIsRailQueuePending] = useState(false);
+  const [railQueueError, setRailQueueError] = useState<string | null>(null);
   const [upvotingId, setUpvotingId] = useState<string | null>(null);
   const [isRunPending, setIsRunPending] = useState(false);
   const [isRedirectPending, setIsRedirectPending] = useState(false);
@@ -244,64 +244,11 @@ export function StudioShell({ slug }: StudioShellProps) {
     [state.room, isModePending, slug, openAuthPrompt]
   );
 
-  const handleSubmitPrompt = useCallback(async () => {
-    const trimmed = promptDraft.trim();
-    if (!trimmed || trimmed.length > 500 || isQueuePending) return;
-
-    setIsQueuePending(true);
-    setQueueError(null);
-    try {
-      const modeToSend = promptModeOverride ?? state.room?.mode ?? "lyric";
-      const res = await fetch(
-        `/api/rooms/${encodeURIComponent(slug)}/queue`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ prompt: trimmed, mode: modeToSend }),
-        }
-      );
-
-      if (res.status === 401) {
-        openAuthPrompt(
-          "Claim a handle to add your prompt to the live queue — your draft is preserved."
-        );
-        return;
-      }
-
-      const data = (await res.json().catch(() => ({}))) as {
-        item?: QueueItemDTO;
-        error?: string;
-      };
-
-      if (!res.ok || !data.item) {
-        setQueueError(data.error ?? "Unable to add prompt to queue.");
-        return;
-      }
-
-      dispatch({ type: "QUEUE_UPSERT", item: data.item });
-      setPromptDraft("");
-      setPromptModeOverride(null);
-    } catch {
-      setQueueError(
-        "Network error submitting prompt. Your draft is safe — try again."
-      );
-    } finally {
-      setIsQueuePending(false);
-    }
-  }, [
-    promptDraft,
-    promptModeOverride,
-    state.room?.mode,
-    isQueuePending,
-    slug,
-    openAuthPrompt,
-  ]);
-
   const handleToggleUpvote = useCallback(
     async (queueItemId: string) => {
       if (upvotingId) return;
       setUpvotingId(queueItemId);
-      setQueueError(null);
+      setRailQueueError(null);
       try {
         const res = await fetch(
           `/api/rooms/${encodeURIComponent(slug)}/upvote`,
@@ -325,7 +272,7 @@ export function StudioShell({ slug }: StudioShellProps) {
         };
 
         if (!res.ok || typeof data.upvoteCount !== "number") {
-          setQueueError(data.error ?? "Unable to update upvote.");
+          setRailQueueError(data.error ?? "Unable to update upvote.");
           return;
         }
 
@@ -336,7 +283,7 @@ export function StudioShell({ slug }: StudioShellProps) {
           upvoteCount: data.upvoteCount,
         });
       } catch {
-        setQueueError("Network error updating upvote.");
+        setRailQueueError("Network error updating upvote.");
       } finally {
         setUpvotingId(null);
       }
@@ -513,6 +460,128 @@ export function StudioShell({ slug }: StudioShellProps) {
     [slug, openAuthPrompt, hydrateRoom]
   );
 
+  const handleSendPrompt = useCallback(
+    async (customPrompt?: string, customMode?: HoneybeeMode) => {
+      const raw = customPrompt ?? promptDraft;
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.length > 500 || isSendPending) return;
+
+      const modeToSend =
+        customMode ?? promptModeOverride ?? state.room?.mode ?? "lyric";
+
+      if (customPrompt !== undefined) {
+        setPromptDraft(customPrompt);
+        setPromptModeOverride(customMode ?? null);
+      }
+
+      setIsSendPending(true);
+      setPromptError(null);
+      try {
+        const res = await fetch(
+          `/api/rooms/${encodeURIComponent(slug)}/queue`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: trimmed, mode: modeToSend }),
+          }
+        );
+
+        if (res.status === 401) {
+          openAuthPrompt(
+            "Claim a handle to send your prompt to the live studio — your draft is preserved."
+          );
+          return;
+        }
+
+        const data = (await res.json().catch(() => ({}))) as {
+          item?: QueueItemDTO;
+          error?: string;
+        };
+
+        if (!res.ok || !data.item) {
+          setPromptError(data.error ?? "Unable to send prompt.");
+          return;
+        }
+
+        dispatch({ type: "QUEUE_UPSERT", item: data.item });
+        setPromptDraft("");
+        setPromptModeOverride(null);
+
+        // Auto-run immediately when room is IDLE; leave queued if a run just started concurrently
+        const roomIdle = !state.room?.activeRunId && !runPendingRef.current;
+        if (roomIdle) {
+          await handleRunNext(data.item.id, { ignoreConflict: true });
+        }
+      } catch {
+        setPromptError(
+          "Network error sending prompt. Your draft is safe — try again."
+        );
+      } finally {
+        setIsSendPending(false);
+      }
+    },
+    [
+      promptDraft,
+      promptModeOverride,
+      state.room?.mode,
+      state.room?.activeRunId,
+      isSendPending,
+      slug,
+      openAuthPrompt,
+      handleRunNext,
+    ]
+  );
+
+  const handleQueueOnly = useCallback(async () => {
+    const trimmed = railQueueDraft.trim();
+    if (!trimmed || trimmed.length > 500 || isRailQueuePending) return;
+
+    setIsRailQueuePending(true);
+    setRailQueueError(null);
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(slug)}/queue`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: trimmed,
+          mode: state.room?.mode ?? "lyric",
+        }),
+      });
+
+      if (res.status === 401) {
+        openAuthPrompt(
+          "Claim a handle to queue a follow-up prompt — your draft is preserved."
+        );
+        return;
+      }
+
+      const data = (await res.json().catch(() => ({}))) as {
+        item?: QueueItemDTO;
+        error?: string;
+      };
+
+      if (!res.ok || !data.item) {
+        setRailQueueError(data.error ?? "Unable to add prompt to queue.");
+        return;
+      }
+
+      dispatch({ type: "QUEUE_UPSERT", item: data.item });
+      setRailQueueDraft("");
+    } catch {
+      setRailQueueError(
+        "Network error queueing prompt. Your draft is safe — try again."
+      );
+    } finally {
+      setIsRailQueuePending(false);
+    }
+  }, [
+    railQueueDraft,
+    isRailQueuePending,
+    slug,
+    state.room?.mode,
+    openAuthPrompt,
+  ]);
+
   const handleSubmitRedirect = useCallback(
     async (steerText: string) => {
       const cleaned = steerText.trim();
@@ -618,7 +687,7 @@ export function StudioShell({ slug }: StudioShellProps) {
         );
 
         if (res.status === 401) {
-          openAuthPrompt("Claim a handle to take or pass the studio mic.");
+          openAuthPrompt("Claim a handle to take, release, or pass the studio mic.");
           return false;
         }
 
@@ -626,6 +695,7 @@ export function StudioShell({ slug }: StudioShellProps) {
           ok?: boolean;
           activeDriverId?: string | null;
           activeDriverHandle?: string | null;
+          activeDriverExpiresAt?: string | null;
           error?: string;
         };
 
@@ -639,6 +709,7 @@ export function StudioShell({ slug }: StudioShellProps) {
           payload: {
             activeDriverId: data.activeDriverId ?? null,
             activeDriverHandle: data.activeDriverHandle ?? null,
+            activeDriverExpiresAt: data.activeDriverExpiresAt ?? null,
           },
         });
         return true;
@@ -654,13 +725,10 @@ export function StudioShell({ slug }: StudioShellProps) {
 
   const handleSelectStarter = useCallback(
     (prompt: string, mode: HoneybeeMode) => {
-      setPromptDraft(prompt);
-      setPromptModeOverride(mode);
-      setQueueError(null);
-      setMobileTab("queue");
-      setTabletTab("queue");
+      setMobileTab("stage");
+      void handleSendPrompt(prompt, mode);
     },
-    []
+    [handleSendPrompt]
   );
 
   const isStreaming =
@@ -687,22 +755,11 @@ export function StudioShell({ slug }: StudioShellProps) {
         onOpenCreateRoom={() => setIsCreateRoomOpen(true)}
       />
 
-      {/* Responsive 3-Zone Studio Grid */}
-      <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col p-3 pb-20 sm:p-4 md:grid md:h-[calc(100vh-68px)] md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-hidden md:pb-4 xl:grid-cols-[260px_minmax(0,1fr)_320px]">
-        {/* Left Zone (Desktop xl): Whiteboard & Mic Rail */}
-        <div className="hidden min-h-0 overflow-hidden xl:block">
-          <WhiteboardRail
-            room={state.room}
-            viewer={state.viewer}
-            isHandoffPending={isHandoffPending}
-            handoffError={handoffError}
-            onHandoffMic={handleHandoffMic}
-          />
-        </div>
-
-        {/* Center Zone: Live Stage + Redirect Dock */}
+      {/* Streamlined 2-Column Studio Grid */}
+      <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col p-3 pb-20 sm:p-4 md:grid md:h-[calc(100vh-68px)] md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-hidden md:pb-4">
+        {/* Left/Main Column: Live Stage + Stationary Bottom Composer / Redirect Dock */}
         <section
-          aria-label="Live Stage and Redirect Dock"
+          aria-label="Live Stage and Composer"
           className={cn(
             "min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
             mobileTab === "stage" ? "flex flex-1" : "hidden md:flex"
@@ -730,102 +787,55 @@ export function StudioShell({ slug }: StudioShellProps) {
             <RedirectDock
               mode={state.room?.mode ?? "lyric"}
               isStreaming={isStreaming}
+              promptDraft={promptDraft}
+              promptModeOverride={promptModeOverride}
+              isSendPending={isSendPending}
+              promptError={promptError}
               steerDraft={steerDraft}
               isRedirectPending={isRedirectPending}
               redirectError={redirectError}
+              onChangePromptDraft={setPromptDraft}
+              onChangePromptMode={setPromptModeOverride}
+              onSendPrompt={() => handleSendPrompt()}
               onChangeSteerDraft={setSteerDraft}
               onSubmitRedirect={handleSubmitRedirect}
             />
           </div>
         </section>
 
-        {/* Right Zone (Desktop xl shows Queue directly; Tablet md toggles Queue / Board; Mobile uses bottom tabs) */}
+        {/* Right Column: Studio Mic + 3:00 Timer + Topic + Upvotable Queue */}
         <div
           className={cn(
-            "min-h-0 flex-col overflow-hidden",
-            mobileTab === "queue" || mobileTab === "board"
-              ? "flex flex-1"
-              : "hidden md:flex"
+            "min-h-0 min-w-0 flex-col overflow-hidden",
+            mobileTab === "queue" ? "flex flex-1" : "hidden md:flex"
           )}
         >
-          {/* Tablet Switcher (md only, hidden on mobile and xl) */}
-          <div className="mb-2 hidden grid-cols-2 gap-1 rounded-md border border-hairline bg-surface p-1 md:grid xl:hidden">
-            <button
-              type="button"
-              onClick={() => setTabletTab("queue")}
-              className={cn(
-                "min-h-[44px] rounded px-2 text-xs font-semibold transition-colors",
-                tabletTab === "queue"
-                  ? "bg-elevated text-ink-primary"
-                  : "text-ink-secondary hover:text-ink-primary"
-              )}
-            >
-              Queue
-            </button>
-            <button
-              type="button"
-              onClick={() => setTabletTab("board")}
-              className={cn(
-                "min-h-[44px] rounded px-2 text-xs font-semibold transition-colors",
-                tabletTab === "board"
-                  ? "bg-elevated text-ink-primary"
-                  : "text-ink-secondary hover:text-ink-primary"
-              )}
-            >
-              Board & Mic
-            </button>
-          </div>
-
-          {/* Queue Panel */}
-          <div
-            className={cn(
-              "min-h-0 flex-1",
-              mobileTab === "queue" ? "block" : "hidden",
-              tabletTab === "queue" ? "md:block" : "md:hidden",
-              "xl:block"
-            )}
-          >
-            <QueuePanel
-              roomMode={state.room?.mode ?? "lyric"}
-              queue={state.queue}
-              isRunning={isStreaming}
-              promptDraft={promptDraft}
-              promptModeOverride={promptModeOverride}
-              isQueuePending={isQueuePending}
-              isRunPending={isRunPending}
-              upvotingId={upvotingId}
-              queueError={queueError}
-              onChangePromptDraft={setPromptDraft}
-              onChangePromptMode={setPromptModeOverride}
-              onSubmitPrompt={handleSubmitPrompt}
-              onToggleUpvote={handleToggleUpvote}
-              onRunNext={(id) => handleRunNext(id)}
-            />
-          </div>
-
-          {/* Whiteboard Panel (Mobile 'board' tab & Tablet 'board' tab) */}
-          <div
-            className={cn(
-              "min-h-0 flex-1 xl:hidden",
-              mobileTab === "board" ? "block" : "hidden",
-              tabletTab === "board" ? "md:block" : "md:hidden"
-            )}
-          >
-            <WhiteboardRail
-              room={state.room}
-              viewer={state.viewer}
-              isHandoffPending={isHandoffPending}
-              handoffError={handoffError}
-              onHandoffMic={handleHandoffMic}
-            />
-          </div>
+          <QueuePanel
+            room={state.room}
+            viewer={state.viewer}
+            roomMode={state.room?.mode ?? "lyric"}
+            queue={state.queue}
+            isRunning={isStreaming}
+            isHandoffPending={isHandoffPending}
+            handoffError={handoffError}
+            queueDraft={railQueueDraft}
+            isQueuePending={isRailQueuePending}
+            isRunPending={isRunPending}
+            upvotingId={upvotingId}
+            queueError={railQueueError}
+            onHandoffMic={handleHandoffMic}
+            onChangeQueueDraft={setRailQueueDraft}
+            onSubmitQueueItem={handleQueueOnly}
+            onToggleUpvote={handleToggleUpvote}
+            onRunNext={(id) => handleRunNext(id)}
+          />
         </div>
       </div>
 
-      {/* Mobile Bottom View Switcher (390px) */}
+      {/* Mobile 2-Tab Bottom Nav (390px) */}
       <nav
         aria-label="Mobile Studio Views"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-3 border-t border-hairline bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-hairline bg-surface md:hidden"
       >
         <button
           type="button"
@@ -854,22 +864,7 @@ export function StudioShell({ slug }: StudioShellProps) {
           )}
         >
           <ListOrdered className="h-4 w-4" />
-          <span>Queue</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMobileTab("board")}
-          aria-current={mobileTab === "board" ? "page" : undefined}
-          className={cn(
-            "flex min-h-[52px] items-center justify-center gap-1.5 text-xs font-semibold transition-colors",
-            mobileTab === "board"
-              ? "border-t-2 border-proof text-proof"
-              : "text-ink-secondary"
-          )}
-        >
-          <Pin className="h-4 w-4" />
-          <span>Board</span>
+          <span>Mic &amp; Queue</span>
         </button>
       </nav>
 
