@@ -377,9 +377,12 @@ export function studioReducer(
     }
 
     case "RUN_REDIRECTED": {
-      const { messageId, redirectMessageId, byHandle, steer } = action.payload;
+      const { runId, messageId, redirectMessageId, byHandle, steer } =
+        action.payload;
       const roomId = state.room?.id ?? "";
       const nowIso = new Date().toISOString();
+      const isMatchingActiveRun =
+        !state.room?.activeRunId || runId === state.room.activeRunId;
 
       const updatedMessages = state.messages.map((m) =>
         m.id === messageId ? { ...m, status: "redirected" as const } : m
@@ -404,17 +407,25 @@ export function studioReducer(
 
       return {
         ...state,
-        room: state.room ? { ...state.room, activeRunId: null } : state.room,
+        room:
+          state.room && isMatchingActiveRun
+            ? { ...state.room, activeRunId: null }
+            : state.room,
         messages: updatedMessages,
-        queue: state.queue.map((q) =>
-          q.status === "running" ? { ...q, status: "redirected" } : q
-        ),
-        wakingMessage: null,
+        queue: isMatchingActiveRun
+          ? state.queue.map((q) =>
+              q.status === "running" ? { ...q, status: "redirected" } : q
+            )
+          : state.queue,
+        wakingMessage: isMatchingActiveRun ? null : state.wakingMessage,
       };
     }
 
     case "RUN_DONE": {
-      const { messageId, whiteboard, citations } = action.payload;
+      const { runId, messageId, whiteboard, citations } = action.payload;
+      if (state.room?.activeRunId && runId !== state.room.activeRunId) {
+        return state;
+      }
       return {
         ...state,
         room: state.room
@@ -442,7 +453,10 @@ export function studioReducer(
     }
 
     case "RUN_ERROR": {
-      const { messageId, error } = action.payload;
+      const { runId, messageId, error } = action.payload;
+      if (state.room?.activeRunId && runId !== state.room.activeRunId) {
+        return state;
+      }
       const runningItem = state.queue.find((q) => q.status === "running");
       return {
         ...state,

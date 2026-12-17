@@ -70,9 +70,14 @@ export function StudioShell({ slug }: StudioShellProps) {
   const clientIdRef = useRef<string>("");
   const viewerHandleRef = useRef<string | null>(null);
   viewerHandleRef.current = state.viewer?.handle ?? null;
+  const activeStreamingMessageIdRef = useRef<string | null>(null);
+  activeStreamingMessageIdRef.current =
+    state.messages.find((m) => m.status === "streaming")?.id ?? null;
   const channelRef = useRef<RoomChannelSubscription | null>(null);
   const sseActiveRef = useRef(false);
   const sseAbortRef = useRef<AbortController | null>(null);
+  const runPendingRef = useRef(false);
+  const runTokenRef = useRef(0);
 
   const hydrateRoom = useCallback(
     async (silent = false) => {
@@ -320,9 +325,12 @@ export function StudioShell({ slug }: StudioShellProps) {
   const handleRunNext = useCallback(
     async (
       queueItemId?: string,
-      options?: { ignoreConflict?: boolean }
+      options?: { ignoreConflict?: boolean; force?: boolean }
     ) => {
-      if (isRunPending) return;
+      if (runPendingRef.current && !options?.force) return;
+
+      runPendingRef.current = true;
+      const myToken = ++runTokenRef.current;
       setIsRunPending(true);
       dispatch({ type: "CLEAR_STREAM_ERROR" });
 
@@ -332,6 +340,7 @@ export function StudioShell({ slug }: StudioShellProps) {
       sseActiveRef.current = true;
 
       let receivedTerminalEvent = false;
+      let activeStreamRunId = "";
 
       try {
         const res = await fetch(
@@ -343,6 +352,8 @@ export function StudioShell({ slug }: StudioShellProps) {
             signal: abortController.signal,
           }
         );
+
+        if (runTokenRef.current !== myToken) return;
 
         if (res.status === 401) {
           openAuthPrompt("Claim a handle to start the live room runner.");
@@ -357,10 +368,11 @@ export function StudioShell({ slug }: StudioShellProps) {
           const data = (await res.json().catch(() => ({}))) as {
             error?: string;
           };
+          if (runTokenRef.current !== myToken) return;
           dispatch({
             type: "RUN_ERROR",
             payload: {
-              runId: "",
+              runId: activeStreamRunId,
               messageId: null,
               error: data.error ?? "Unable to start studio run.",
             },
@@ -377,15 +389,19 @@ export function StudioShell({ slug }: StudioShellProps) {
         const handleSseEvents = (
           events: ReturnType<typeof parser.feed>
         ) => {
+          if (runTokenRef.current !== myToken) return;
           for (const evt of events) {
             if (!evt.data || typeof evt.data !== "object") continue;
             switch (evt.event) {
-              case "run:started":
+              case "run:started": {
+                const payload = evt.data as RunStartedEvent;
+                activeStreamRunId = payload.runId;
                 dispatch({
                   type: "RUN_STARTED",
-                  payload: evt.data as RunStartedEvent,
+                  payload,
                 });
                 break;
+              }
               case "run:waking":
                 dispatch({
                   type: "RUN_WAKING",
@@ -433,18 +449,23 @@ export function StudioShell({ slug }: StudioShellProps) {
 
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done || runTokenRef.current !== myToken) break;
           const chunk = decoder.decode(value, { stream: true });
           handleSseEvents(parser.feed(chunk));
         }
 
-        handleSseEvents(parser.flush());
+        if (runTokenRef.current === myToken) {
+          handleSseEvents(parser.flush());
+        }
       } catch (err) {
-        if ((err as Error)?.name !== "AbortError") {
+        if (
+          runTokenRef.current === myToken &&
+          (err as Error)?.name !== "AbortError"
+        ) {
           dispatch({
             type: "RUN_ERROR",
             payload: {
-              runId: "",
+              runId: activeStreamRunId,
               messageId: null,
               error:
                 err instanceof Error
@@ -454,14 +475,20 @@ export function StudioShell({ slug }: StudioShellProps) {
           });
         }
       } finally {
-        sseActiveRef.current = false;
-        setIsRunPending(false);
-        if (!receivedTerminalEvent) {
-          void hydrateRoom(true);
+        if (runTokenRef.current === myToken) {
+          sseActiveRef.current = false;
+          runPendingRef.current = false;
+          setIsRunPending(false);
+          if (sseAbortRef.current === abortController) {
+            sseAbortRef.current = null;
+          }
+          if (!receivedTerminalEvent) {
+            void hydrateRoom(true);
+          }
         }
       }
     },
-    [isRunPending, slug, openAuthPrompt, hydrateRoom]
+    [slug, openAuthPrompt, hydrateRoom]
   );
 
   const handleSubmitRedirect = useCallback(
@@ -515,8 +542,25 @@ export function StudioShell({ slug }: StudioShellProps) {
         sseAbortRef.current?.abort();
         sseActiveRef.current = false;
 
+        if (data.redirectMessageId) {
+          dispatch({
+            type: "RUN_REDIRECTED",
+            payload: {
+              runId: data.redirectedRunId ?? state.room?.activeRunId ?? "",
+              messageId: activeStreamingMessageIdRef.current ?? "",
+              redirectMessageId: data.redirectMessageId,
+              byHandle: viewerHandleRef.current ?? "driver",
+              steer: cleaned,
+              nextQueueItemId: data.nextQueueItemId ?? "",
+            },
+          });
+        }
+
         if (data.nextQueueItemId) {
-          void handleRunNext(data.nextQueueItemId, { ignoreConflict: true });
+          void handleRunNext(data.nextQueueItemId, {
+            ignoreConflict: true,
+            force: true,
+          });
         }
       } catch {
         setRedirectError(
