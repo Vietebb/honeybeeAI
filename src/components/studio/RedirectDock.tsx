@@ -27,6 +27,7 @@ interface RedirectDockProps {
   promptModeOverride: HoneybeeMode | null;
   isSendPending: boolean;
   promptError: string | null;
+  queueError?: string | null;
   steerDraft: string;
   isRedirectPending: boolean;
   redirectError: string | null;
@@ -44,6 +45,7 @@ export function RedirectDock({
   promptModeOverride,
   isSendPending,
   promptError,
+  queueError,
   steerDraft,
   isRedirectPending,
   redirectError,
@@ -54,11 +56,24 @@ export function RedirectDock({
   onSubmitRedirect,
 }: RedirectDockProps) {
   const effectiveMode = promptModeOverride ?? mode;
+  const rawLength = promptDraft.length;
   const trimmedPrompt = promptDraft.trim();
-  const isPromptOverLimit = trimmedPrompt.length > 500;
+  const isPromptOverLimit = trimmedPrompt.length > 1200;
 
   const trimmedSteer = steerDraft.trim();
-  const isSteerOverLimit = trimmedSteer.length > 500;
+  const isSteerOverLimit = trimmedSteer.length > 600;
+  const composerAlert =
+    promptError ??
+    queueError ??
+    (isPromptOverLimit
+      ? `Prompt is ${trimmedPrompt.length}/1200 characters.`
+      : null);
+  const redirectAlert =
+    redirectError ??
+    queueError ??
+    (isSteerOverLimit
+      ? `Redirect steer is ${trimmedSteer.length}/600 characters.`
+      : null);
 
   async function handlePromptSubmit(e: FormEvent) {
     e.preventDefault();
@@ -86,6 +101,14 @@ export function RedirectDock({
         aria-label="Prompt Composer"
         className="rounded-b-xl border-x border-b border-hairline bg-surface p-3 sm:p-4"
       >
+        {composerAlert && (
+          <p
+            role="alert"
+            className="mb-2.5 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
+          >
+            {composerAlert}
+          </p>
+        )}
         <form onSubmit={handlePromptSubmit} className="space-y-2">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <label className="sr-only" htmlFor="stage-prompt-composer">
@@ -102,7 +125,7 @@ export function RedirectDock({
                   ? "Ask for mathematical intuition, invariants, or proofs without code (Enter to send)..."
                   : "Ask about Olivia Rodrigo's new album, SOUR, or GUTS (Enter to send)..."
               }
-              className="min-h-[52px] w-full min-w-0 flex-1 resize-none rounded-md border border-hairline bg-elevated px-3 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
+              className="min-h-[52px] w-full min-w-0 flex-1 resize-none rounded-md border border-hairline bg-elevated px-3 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none focus-visible:ring-2 focus-visible:ring-lyric"
             />
 
             <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
@@ -116,7 +139,7 @@ export function RedirectDock({
                   }
                   aria-label={`Prompt mode: ${effectiveMode === "proof" ? "Proof" : "Lyric"}. Click to switch.`}
                   className={cn(
-                    "min-h-[44px] min-w-[44px] rounded-md border px-2.5 font-mono text-[11px] font-semibold uppercase transition-colors",
+                    "min-h-[44px] min-w-[44px] rounded-md border px-2.5 font-mono text-[11px] font-semibold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric",
                     effectiveMode === "proof"
                       ? "border-proof/40 bg-proof/15 text-proof hover:bg-proof/25"
                       : "border-lyric/40 bg-lyric/15 text-lyric hover:bg-lyric/25"
@@ -130,7 +153,7 @@ export function RedirectDock({
                     isPromptOverLimit ? "text-danger" : "text-ink-muted"
                   )}
                 >
-                  {trimmedPrompt.length}/500
+                  {rawLength}/1200
                 </span>
               </div>
 
@@ -138,7 +161,7 @@ export function RedirectDock({
                 type="submit"
                 disabled={isSendPending || !trimmedPrompt || isPromptOverLimit}
                 className={cn(
-                  "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md px-4 text-xs font-semibold text-canvas transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+                  "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md px-4 text-xs font-semibold text-canvas transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50",
                   effectiveMode === "proof"
                     ? "bg-proof hover:bg-proof/90"
                     : "bg-lyric hover:bg-lyric/90"
@@ -149,12 +172,6 @@ export function RedirectDock({
               </button>
             </div>
           </div>
-
-          {promptError && (
-            <p role="alert" className="text-xs text-danger">
-              {promptError}
-            </p>
-          )}
         </form>
       </section>
     );
@@ -198,9 +215,17 @@ export function RedirectDock({
       </div>
 
       {/* Custom Steer Input */}
+      {redirectAlert && (
+        <p
+          role="alert"
+          className="mb-2.5 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-xs text-danger"
+        >
+          {redirectAlert}
+        </p>
+      )}
       <form
         onSubmit={handleRedirectSubmit}
-        className="flex flex-col gap-2 sm:flex-row"
+        className="flex flex-col gap-2 sm:flex-row sm:items-center"
       >
         <label className="sr-only" htmlFor="redirect-steer-input">
           Custom redirect instruction
@@ -211,29 +236,33 @@ export function RedirectDock({
           value={steerDraft}
           onChange={(e) => onChangeSteerDraft(e.target.value)}
           placeholder="Steer honeybeeAI mid-thought (Enter to redirect)..."
-          maxLength={540}
-          className="min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline bg-elevated px-3 text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
+          maxLength={660}
+          className="min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline bg-elevated px-3 text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none focus-visible:ring-2 focus-visible:ring-lyric"
         />
-        <button
-          type="submit"
-          disabled={isRedirectPending || !trimmedSteer || isSteerOverLimit}
-          className={cn(
-            "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md px-4 text-xs font-semibold text-canvas transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-            mode === "proof"
-              ? "bg-proof hover:bg-proof/90"
-              : "bg-lyric hover:bg-lyric/90"
-          )}
-        >
-          <Send className="h-3.5 w-3.5" />
-          <span>{isRedirectPending ? "Redirecting..." : "Redirect"}</span>
-        </button>
+        <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+          <span
+            className={cn(
+              "font-mono text-[11px] tabular-nums",
+              isSteerOverLimit ? "text-danger" : "text-ink-muted"
+            )}
+          >
+            {steerDraft.length}/600
+          </span>
+          <button
+            type="submit"
+            disabled={isRedirectPending || !trimmedSteer || isSteerOverLimit}
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md px-4 text-xs font-semibold text-canvas transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50",
+              mode === "proof"
+                ? "bg-proof hover:bg-proof/90"
+                : "bg-lyric hover:bg-lyric/90"
+            )}
+          >
+            <Send className="h-3.5 w-3.5" />
+            <span>{isRedirectPending ? "Redirecting..." : "Redirect"}</span>
+          </button>
+        </div>
       </form>
-
-      {redirectError && (
-        <p role="alert" className="mt-2 text-xs text-danger">
-          {redirectError}
-        </p>
-      )}
     </section>
   );
 }

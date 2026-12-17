@@ -381,6 +381,42 @@ export interface Database {
         };
         Relationships: [];
       };
+      hb_guardrail_policies: {
+        Row: {
+          id: string;
+          slug: string;
+          policy_type: "allow" | "block_safety" | "block_offtopic";
+          title: string;
+          description: string;
+          examples: string[];
+          embedding: string | null;
+          is_active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          policy_type: "allow" | "block_safety" | "block_offtopic";
+          title: string;
+          description: string;
+          examples?: string[];
+          embedding?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          slug?: string;
+          policy_type?: "allow" | "block_safety" | "block_offtopic";
+          title?: string;
+          description?: string;
+          examples?: string[];
+          embedding?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

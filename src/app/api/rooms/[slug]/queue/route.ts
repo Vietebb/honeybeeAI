@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { moderateUserPrompt } from "@/lib/ai/guardrail";
 import { requireSessionUser } from "@/lib/auth/session";
 import { broadcastRoomEvent, getSupabaseAdmin } from "@/lib/supabase/admin";
 import { EnqueuePromptSchema } from "@/lib/validators/honeybee";
@@ -59,14 +60,26 @@ export async function POST(
     );
   }
 
-  const mode = parsed.data.mode ?? room.mode;
+  const itemMode = parsed.data.mode ?? room.mode;
+  const verdict = await moderateUserPrompt(supabase, {
+    text: parsed.data.prompt,
+    mode: itemMode,
+    kind: "prompt",
+  });
+  if (!verdict.allowed) {
+    return NextResponse.json(
+      { error: verdict.userMessage, guardrailCategory: verdict.category },
+      { status: 422 }
+    );
+  }
+
   const { data: inserted, error: insertError } = await supabase
     .from("hb_queue_items")
     .insert({
       room_id: room.id,
       author_id: auth.user.id,
       prompt: parsed.data.prompt,
-      mode,
+      mode: itemMode,
       source: "web",
       status: "queued",
     })

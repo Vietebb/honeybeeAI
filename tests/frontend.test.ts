@@ -835,3 +835,67 @@ describe("v2 UI cleanup invariants", () => {
     }
   });
 });
+
+describe("v3 prompt limits, 422 alerts, and Telegram bot link wiring", () => {
+  it("enforces 1200-char prompt limit and 600-char steer limit across RedirectDock, QueuePanel, and StudioShell", () => {
+    const redirectDockSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/RedirectDock.tsx"),
+      "utf8"
+    );
+    const queuePanelSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/QueuePanel.tsx"),
+      "utf8"
+    );
+    const studioShellSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/StudioShell.tsx"),
+      "utf8"
+    );
+
+    expect(redirectDockSrc).toContain("> 1200");
+    expect(redirectDockSrc).toContain("/1200");
+    expect(redirectDockSrc).toContain("> 600");
+    expect(redirectDockSrc).toContain("/600");
+    expect(redirectDockSrc).toContain("queueError");
+    expect(redirectDockSrc).toContain('role="alert"');
+    expect(redirectDockSrc).not.toContain("> 500");
+    expect(redirectDockSrc).not.toContain("/500");
+
+    expect(queuePanelSrc).toContain("> 1200");
+    expect(queuePanelSrc).toContain("/1200");
+    expect(queuePanelSrc).toContain('role="alert"');
+    expect(queuePanelSrc).not.toContain("> 500");
+    expect(queuePanelSrc).not.toContain("/500");
+
+    expect(studioShellSrc).toContain("trimmed.length > 1200");
+    expect(studioShellSrc).toContain("cleaned.length > 600");
+    expect(studioShellSrc).toContain("queueError={railQueueError}");
+    expect(studioShellSrc).not.toContain("> 500");
+  });
+
+  it("wires public TELEGRAM_BOT_USERNAME from server pages into StudioHeader https://t.me/ links without leaking secrets", () => {
+    const homeSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/app/page.tsx"),
+      "utf8"
+    );
+    const roomSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/app/room/[slug]/page.tsx"),
+      "utf8"
+    );
+    const headerSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/StudioHeader.tsx"),
+      "utf8"
+    );
+
+    for (const pageSrc of [homeSrc, roomSrc]) {
+      expect(pageSrc).toContain("TELEGRAM_BOT_USERNAME");
+      expect(pageSrc).toContain("telegramBotUsername={telegramBotUsername}");
+      expect(pageSrc).not.toContain("TELEGRAM_BOT_TOKEN");
+      expect(pageSrc).not.toContain("TELEGRAM_WEBHOOK_SECRET");
+    }
+
+    expect(headerSrc).toContain("telegramBotUsername");
+    expect(headerSrc).toContain("https://t.me/${cleanBot}");
+    expect(headerSrc).toContain("Telegram Bot");
+    expect(headerSrc).toContain('role="menuitem"');
+  });
+});

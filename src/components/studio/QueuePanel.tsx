@@ -48,8 +48,9 @@ export function QueuePanel({
 }: QueuePanelProps) {
   const activeItems = getActiveQueueItems(queue);
   const queuedItems = activeItems.filter((item) => item.status === "queued");
+  const rawLength = queueDraft.length;
   const trimmedLength = queueDraft.trim().length;
-  const isOverLimit = trimmedLength > 500;
+  const isOverLimit = trimmedLength > 1200;
 
   async function handleInlineQueueSubmit(e: FormEvent) {
     e.preventDefault();
@@ -186,15 +187,15 @@ export function QueuePanel({
             value={queueDraft}
             onChange={(e) => onChangeQueueDraft(e.target.value)}
             placeholder="Add to queue next..."
-            maxLength={540}
-            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline bg-elevated px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
+            maxLength={1260}
+            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline bg-elevated px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none focus-visible:ring-2 focus-visible:ring-lyric"
           />
           <button
             type="submit"
             disabled={isQueuePending || trimmedLength === 0 || isOverLimit}
             aria-label="Add to queue"
             className={cn(
-              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-md border px-3 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-md border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50",
               roomMode === "proof"
                 ? "border-proof/40 bg-proof/15 text-proof hover:bg-proof/25"
                 : "border-lyric/40 bg-lyric/15 text-lyric hover:bg-lyric/25"
@@ -205,10 +206,24 @@ export function QueuePanel({
           </button>
         </div>
 
+        <div className="mt-1.5 flex items-center justify-between gap-2">
+          <span className="font-mono text-[10px] text-ink-muted">
+            Enter to queue
+          </span>
+          <span
+            className={cn(
+              "font-mono text-[11px] tabular-nums",
+              isOverLimit ? "text-danger" : "text-ink-muted"
+            )}
+          >
+            {rawLength}/1200
+          </span>
+        </div>
+
         {(isOverLimit || queueError) && (
           <p role="alert" className="mt-1.5 text-xs text-danger">
             {isOverLimit
-              ? `Prompt is ${trimmedLength}/500 characters.`
+              ? `Prompt is ${trimmedLength}/1200 characters.`
               : queueError}
           </p>
         )}

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { moderateUserPrompt } from "@/lib/ai/guardrail";
 import { getSupabaseAdmin, broadcastRoomEvent } from "@/lib/supabase/admin";
 import { HANDLE_REGEX, SLUG_REGEX, type TelegramUpdateInput } from "@/lib/validators/honeybee";
 import type { HoneybeeMode } from "@/types/database";
@@ -334,12 +335,22 @@ export async function handleTelegramUpdate(
 
   // parsed.type === "ask"
   const prompt = parsed.prompt.trim();
-  if (prompt.length < 1 || prompt.length > 500) {
+  if (prompt.length < 1 || prompt.length > 1200) {
     await sendTelegramMessage(
       chatId,
-      "Prompts must be between 1 and 500 characters."
+      "Prompts must be between 1 and 1200 characters."
     );
     return { ok: true, action: "ask_invalid_length" };
+  }
+
+  const verdict = await moderateUserPrompt(supabase, {
+    text: prompt,
+    mode: room.mode,
+    kind: "prompt",
+  });
+  if (!verdict.allowed) {
+    await sendTelegramMessage(chatId, verdict.userMessage);
+    return { ok: true, action: "guardrail_blocked" };
   }
 
   const user = await resolveTelegramUser(message.from);

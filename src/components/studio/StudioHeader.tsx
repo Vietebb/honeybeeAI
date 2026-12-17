@@ -9,6 +9,7 @@ import {
   Home,
   Plus,
   Radio,
+  Send,
   Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ interface StudioHeaderProps {
   viewer: SessionUser | null;
   presenceCount: number;
   wakingMessage: string | null;
+  telegramBotUsername?: string | null;
   isModePending: boolean;
   onSwitchMode: (mode: HoneybeeMode) => void;
   onOpenAuth: () => void;
@@ -30,6 +32,7 @@ export function StudioHeader({
   viewer,
   presenceCount,
   wakingMessage,
+  telegramBotUsername,
   isModePending,
   onSwitchMode,
   onOpenAuth,
@@ -41,6 +44,7 @@ export function StudioHeader({
 
   const currentMode: HoneybeeMode = room?.mode ?? "lyric";
   const isLive = Boolean(room?.activeRunId);
+  const cleanBot = telegramBotUsername?.trim().replace(/^@+/, "") || "";
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -185,6 +189,20 @@ export function StudioHeader({
                   <Plus className="h-3.5 w-3.5 text-lyric" />
                   <span>+ New Private Room</span>
                 </button>
+
+                {cleanBot && (
+                  <a
+                    href={`https://t.me/${cleanBot}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-xs font-medium text-ink-primary transition-colors hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric"
+                  >
+                    <Send className="h-3.5 w-3.5 text-lyric" />
+                    <span>Telegram Bot</span>
+                  </a>
+                )}
               </div>
             )}
           </div>
@@ -262,6 +280,20 @@ export function StudioHeader({
               Proof Mode
             </button>
           </div>
+
+          {/* Telegram Bot Link (Desktop/Tablet) */}
+          {cleanBot && (
+            <a
+              href={`https://t.me/${cleanBot}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Open Telegram Bot @${cleanBot}`}
+              className="hidden sm:inline-flex min-h-[44px] items-center gap-1.5 rounded-md border border-hairline bg-elevated px-3 text-xs font-medium text-ink-primary transition-colors duration-150 hover:border-lyric/60 hover:text-lyric focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric"
+            >
+              <Send className="h-3.5 w-3.5 text-lyric" />
+              <span>Telegram Bot</span>
+            </a>
+          )}
 
           {/* Handle / Join Button */}
           <button

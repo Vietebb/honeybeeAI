@@ -33,11 +33,15 @@ import type {
 
 interface StudioShellProps {
   slug: string;
+  telegramBotUsername?: string | null;
 }
 
 type MobileTab = "stage" | "queue";
 
-export function StudioShell({ slug }: StudioShellProps) {
+export function StudioShell({
+  slug,
+  telegramBotUsername,
+}: StudioShellProps) {
   const [state, dispatch] = useReducer(studioReducer, initialStudioState);
 
   const [mobileTab, setMobileTab] = useState<MobileTab>("stage");
@@ -464,7 +468,7 @@ export function StudioShell({ slug }: StudioShellProps) {
     async (customPrompt?: string, customMode?: HoneybeeMode) => {
       const raw = customPrompt ?? promptDraft;
       const trimmed = raw.trim();
-      if (!trimmed || trimmed.length > 500 || isSendPending) return;
+      if (!trimmed || trimmed.length > 1200 || isSendPending) return;
 
       const modeToSend =
         customMode ?? promptModeOverride ?? state.room?.mode ?? "lyric";
@@ -476,6 +480,7 @@ export function StudioShell({ slug }: StudioShellProps) {
 
       setIsSendPending(true);
       setPromptError(null);
+      setRailQueueError(null);
       try {
         const res = await fetch(
           `/api/rooms/${encodeURIComponent(slug)}/queue`,
@@ -534,7 +539,7 @@ export function StudioShell({ slug }: StudioShellProps) {
 
   const handleQueueOnly = useCallback(async () => {
     const trimmed = railQueueDraft.trim();
-    if (!trimmed || trimmed.length > 500 || isRailQueuePending) return;
+    if (!trimmed || trimmed.length > 1200 || isRailQueuePending) return;
 
     setIsRailQueuePending(true);
     setRailQueueError(null);
@@ -585,7 +590,7 @@ export function StudioShell({ slug }: StudioShellProps) {
   const handleSubmitRedirect = useCallback(
     async (steerText: string) => {
       const cleaned = steerText.trim();
-      if (!cleaned || cleaned.length > 500 || isRedirectPending) return;
+      if (!cleaned || cleaned.length > 600 || isRedirectPending) return;
 
       setIsRedirectPending(true);
       setRedirectError(null);
@@ -746,6 +751,7 @@ export function StudioShell({ slug }: StudioShellProps) {
         viewer={state.viewer}
         presenceCount={state.presenceCount}
         wakingMessage={state.wakingMessage}
+        telegramBotUsername={telegramBotUsername}
         isModePending={isModePending}
         onSwitchMode={handleSwitchMode}
         onOpenAuth={() => {
@@ -791,6 +797,7 @@ export function StudioShell({ slug }: StudioShellProps) {
               promptModeOverride={promptModeOverride}
               isSendPending={isSendPending}
               promptError={promptError}
+              queueError={railQueueError}
               steerDraft={steerDraft}
               isRedirectPending={isRedirectPending}
               redirectError={redirectError}
