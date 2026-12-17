@@ -1,4 +1,9 @@
+import { GoogleGenAI } from "@google/genai";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  ensureGuardrailPoliciesSeeded,
+  getGeminiApiKeys,
+} from "../ai/guardrail";
 import type { KnowledgeChunk, KnowledgeDomain } from "../ai/types";
 import { HONEYBEE_SEED_CORPUS, type SeedCorpusEntry } from "./seed-corpus";
 
@@ -326,7 +331,17 @@ export function rankSeedChunksByQuery(
   return scored.slice(0, Math.max(1, matchCount)).map((item) => item.chunk);
 }
 
-async function computeOpenAIEmbedding384(
+export type EmbeddingTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
+
+function isValid384Vector(vector: unknown): vector is number[] {
+  return (
+    Array.isArray(vector) &&
+    vector.length === 384 &&
+    vector.every((n) => typeof n === "number" && Number.isFinite(n))
+  );
+}
+
+async function computeOpenAIEmbeddingFallback384(
   text: string
 ): Promise<number[] | null> {
   const apiKey = (process.env.OPENAI_EMBEDDING_API_KEY ?? "").trim();
@@ -356,13 +371,173 @@ async function computeOpenAIEmbedding384(
       data?: Array<{ embedding?: number[] }>;
     };
     const vector = payload.data?.[0]?.embedding;
-    if (Array.isArray(vector) && vector.length === 384) {
-      return vector;
-    }
-    return null;
+    return isValid384Vector(vector) ? vector : null;
   } catch {
     return null;
   }
+}
+
+export async function computeEmbedding384(
+  text: string,
+  taskType: EmbeddingTaskType = "RETRIEVAL_QUERY"
+): Promise<number[] | null> {
+  const cleanText = text.trim();
+  if (!cleanText) {
+    return null;
+  }
+
+  const sliced = cleanText.slice(0, 4000);
+  const geminiKeys = getGeminiApiKeys();
+
+  for (const apiKey of geminiKeys) {
+    try {
+      const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 4500 } });
+      const response = await ai.models.embedContent({
+        model: "gemini-embedding-001",
+        contents: sliced,
+        config: {
+          outputDimensionality: 384,
+          taskType,
+        },
+      });
+
+      const vector =
+        response.embeddings?.[0]?.values ??
+        (response as { embedding?: { values?: number[] } }).embedding?.values;
+
+      if (isValid384Vector(vector)) {
+        return vector;
+      }
+    } catch {
+      // Fail over to next Gemini key or OpenAI fallback
+    }
+  }
+
+  return computeOpenAIEmbeddingFallback384(sliced);
+}
+
+export interface BackfillEmbeddingsResult {
+  knowledgeUpdated: number;
+  policiesUpdated: number;
+  skipped: boolean;
+}
+
+export async function backfillMissingEmbeddings(
+  supabaseAdmin: SupabaseClient
+): Promise<BackfillEmbeddingsResult> {
+  const hasProvider =
+    getGeminiApiKeys().length > 0 ||
+    (process.env.OPENAI_EMBEDDING_API_KEY ?? "").trim().length > 0;
+
+  if (!hasProvider) {
+    return {
+      knowledgeUpdated: 0,
+      policiesUpdated: 0,
+      skipped: true,
+    };
+  }
+
+  try {
+    await ensureKnowledgeSeeded(supabaseAdmin);
+  } catch {
+    // Continue to backfill any existing rows
+  }
+
+  try {
+    await ensureGuardrailPoliciesSeeded(supabaseAdmin);
+  } catch {
+    // Ignore if hb_guardrail_policies migration is not yet applied
+  }
+
+  let knowledgeUpdated = 0;
+  let policiesUpdated = 0;
+
+  try {
+    const { data: chunkRows, error: chunkErr } = await supabaseAdmin
+      .from("hb_knowledge_chunks")
+      .select("id, title, topic, content")
+      .is("embedding", null)
+      .limit(200);
+
+    if (!chunkErr && Array.isArray(chunkRows)) {
+      for (const row of chunkRows as Array<{
+        id?: string;
+        title?: string;
+        topic?: string;
+        content?: string;
+      }>) {
+        if (!row.id) {
+          continue;
+        }
+        const embedding = await computeEmbedding384(
+          `${row.title ?? ""}\n${row.topic ?? ""}\n${row.content ?? ""}`,
+          "RETRIEVAL_DOCUMENT"
+        );
+        if (!embedding) {
+          continue;
+        }
+        const { error: updateErr } = await supabaseAdmin
+          .from("hb_knowledge_chunks")
+          .update({ embedding })
+          .eq("id", row.id);
+        if (!updateErr) {
+          knowledgeUpdated += 1;
+        }
+      }
+    }
+  } catch {
+    // Ignore table errors cleanly
+  }
+
+  try {
+    const { data: policyRows, error: policyErr } = await supabaseAdmin
+      .from("hb_guardrail_policies")
+      .select("id, slug, policy_type, title, description, examples")
+      .is("embedding", null)
+      .limit(50);
+
+    if (!policyErr && Array.isArray(policyRows)) {
+      for (const row of policyRows as Array<{
+        id?: string;
+        slug?: string;
+        policy_type?: string;
+        title?: string;
+        description?: string;
+        examples?: unknown;
+      }>) {
+        const keyCol = row.id ? "id" : row.slug ? "slug" : null;
+        const keyVal = row.id ?? row.slug;
+        if (!keyCol || !keyVal) {
+          continue;
+        }
+        const examplesText = Array.isArray(row.examples)
+          ? row.examples.map((ex) => String(ex)).join(" ")
+          : "";
+        const embedding = await computeEmbedding384(
+          `${row.title ?? ""}\n${row.policy_type ?? ""}\n${row.description ?? ""}\n${examplesText}`,
+          "RETRIEVAL_DOCUMENT"
+        );
+        if (!embedding) {
+          continue;
+        }
+        const { error: updateErr } = await supabaseAdmin
+          .from("hb_guardrail_policies")
+          .update({ embedding })
+          .eq(keyCol, keyVal);
+        if (!updateErr) {
+          policiesUpdated += 1;
+        }
+      }
+    }
+  } catch {
+    // Ignore cleanly if hb_guardrail_policies is not yet migrated
+  }
+
+  return {
+    knowledgeUpdated,
+    policiesUpdated,
+    skipped: false,
+  };
 }
 
 export async function ensureKnowledgeSeeded(
@@ -402,8 +577,9 @@ export async function ensureKnowledgeSeeded(
     if (missing.length > 0) {
       const rowsToInsert = await Promise.all(
         missing.map(async (entry) => {
-          const embedding = await computeOpenAIEmbedding384(
-            `${entry.title}\n${entry.topic}\n${entry.content}`
+          const embedding = await computeEmbedding384(
+            `${entry.title}\n${entry.topic}\n${entry.content}`,
+            "RETRIEVAL_DOCUMENT"
           );
           return {
             domain: entry.domain,
@@ -460,7 +636,10 @@ export async function retrieveKnowledge(
     // Allow RPC or local fallback even if a test mock omits table select()
   }
 
-  const queryEmbedding = await computeOpenAIEmbedding384(cleanQuery);
+  const queryEmbedding = await computeEmbedding384(
+    cleanQuery,
+    "RETRIEVAL_QUERY"
+  );
 
   try {
     const { data, error } = await supabaseAdmin.rpc(
