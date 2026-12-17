@@ -78,6 +78,8 @@ def _build_sft_config(
         kwargs["max_seq_length"] = 1536
     if "packing" in sig_params:
         kwargs["packing"] = False
+    if "gradient_checkpointing_kwargs" in sig_params:
+        kwargs["gradient_checkpointing_kwargs"] = {"use_reentrant": False}
     return SFTConfig(**kwargs)
 
 
@@ -97,7 +99,12 @@ def train_qlora(
     import json
     import torch
     from datasets import Dataset
-    from peft import LoraConfig, PeftModel, prepare_model_for_kbit_training
+    from peft import (
+        LoraConfig,
+        PeftModel,
+        get_peft_model,
+        prepare_model_for_kbit_training,
+    )
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     from trl import SFTConfig, SFTTrainer
 
@@ -146,7 +153,11 @@ def train_qlora(
         device_map="auto",
         trust_remote_code=True,
     )
-    model = prepare_model_for_kbit_training(model)
+    model = prepare_model_for_kbit_training(
+        model,
+        use_gradient_checkpointing=True,
+        gradient_checkpointing_kwargs={"use_reentrant": False},
+    )
     model.config.use_cache = False
 
     peft_config = LoraConfig(
@@ -166,6 +177,10 @@ def train_qlora(
         ],
     )
 
+    model = get_peft_model(model, peft_config)
+    model.enable_input_require_grads()
+    model.print_trainable_parameters()
+
     sft_config = _build_sft_config(
         SFTConfig,
         output_dir="/tmp/honeybee-checkpoints",
@@ -179,7 +194,6 @@ def train_qlora(
     trainer_kwargs = {
         "model": model,
         "train_dataset": train_dataset,
-        "peft_config": peft_config,
         "args": sft_config,
     }
     if "processing_class" in trainer_sig:
@@ -204,7 +218,7 @@ def train_qlora(
 
         base_fp16 = AutoModelForCausalLM.from_pretrained(
             BASE_MODEL_ID,
-            torch_dtype=compute_dtype,
+            torch_dtype=torch.float16,
             device_map="auto",
             trust_remote_code=True,
         )
