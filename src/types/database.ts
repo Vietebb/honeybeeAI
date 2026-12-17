@@ -45,6 +45,7 @@ export interface RoomDetail {
   mode: HoneybeeMode;
   activeDriverId: string | null;
   activeDriverHandle: string | null;
+  activeDriverExpiresAt: string | null;
   activeRunId: string | null;
   whiteboard: WhiteboardState;
   isPublic: boolean;
@@ -134,12 +135,30 @@ export interface SseEventMap {
 
 export type SseEventName = keyof SseEventMap;
 
-export type RealtimeBroadcastEvent =
-  | SseEventName
-  | "queue:updated"
-  | "mode:changed"
-  | "whiteboard:updated"
-  | "driver:changed";
+export interface BroadcastEventMap extends SseEventMap {
+  "queue:updated": Record<string, unknown>;
+  "mode:changed": {
+    mode: HoneybeeMode;
+  };
+  "whiteboard:updated": {
+    roomId?: string;
+    whiteboard: WhiteboardState;
+  };
+  "driver:changed": {
+    activeDriverId: string | null;
+    activeDriverHandle: string | null;
+    activeDriverExpiresAt: string | null;
+  };
+}
+
+export type RealtimeBroadcastEvent = keyof BroadcastEventMap;
+
+export type RoomRealtimeEvent = {
+  [K in keyof BroadcastEventMap]: {
+    event: K;
+    payload: BroadcastEventMap[K];
+  };
+}[keyof BroadcastEventMap];
 
 export interface RealtimePresencePayload {
   clientId: string;
@@ -185,6 +204,7 @@ export interface Database {
           title: string;
           mode: HoneybeeMode;
           active_driver_id: string | null;
+          active_driver_expires_at: string | null;
           active_run_id: string | null;
           whiteboard_json: Json;
           is_public: boolean;
@@ -198,6 +218,7 @@ export interface Database {
           title: string;
           mode?: HoneybeeMode;
           active_driver_id?: string | null;
+          active_driver_expires_at?: string | null;
           active_run_id?: string | null;
           whiteboard_json?: Json;
           is_public?: boolean;
@@ -211,6 +232,7 @@ export interface Database {
           title?: string;
           mode?: HoneybeeMode;
           active_driver_id?: string | null;
+          active_driver_expires_at?: string | null;
           active_run_id?: string | null;
           whiteboard_json?: Json;
           is_public?: boolean;

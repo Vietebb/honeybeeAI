@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireSessionUser } from "@/lib/auth/session";
+import { computeMicExpiresAt, isMicLeaseExpired } from "@/lib/rooms/mic";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { CreateRoomSchema, SLUG_REGEX } from "@/lib/validators/honeybee";
 import type { Json, RoomSummary, WhiteboardState } from "@/types/database";
@@ -21,7 +22,9 @@ export async function GET() {
   const supabase = getSupabaseAdmin();
   const { data: rooms, error } = await supabase
     .from("hb_rooms")
-    .select("id, slug, title, mode, active_driver_id, active_run_id, is_public, created_at")
+    .select(
+      "id, slug, title, mode, active_driver_id, active_driver_expires_at, active_run_id, is_public, created_at"
+    )
     .eq("is_public", true)
     .order("created_at", { ascending: true });
 
@@ -32,6 +35,7 @@ export async function GET() {
   const driverIds = Array.from(
     new Set(
       (rooms ?? [])
+        .filter((r) => Boolean(r.active_driver_id) && !isMicLeaseExpired(r.active_driver_expires_at))
         .map((r) => r.active_driver_id)
         .filter((id): id is string => typeof id === "string")
     )
@@ -48,15 +52,20 @@ export async function GET() {
     }
   }
 
-  const summaries: RoomSummary[] = (rooms ?? []).map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    title: r.title,
-    mode: r.mode,
-    activeDriverHandle: r.active_driver_id ? (handleMap.get(r.active_driver_id) ?? null) : null,
-    isLive: Boolean(r.active_run_id),
-    createdAt: r.created_at,
-  }));
+  const summaries: RoomSummary[] = (rooms ?? []).map((r) => {
+    const hasActiveDriver =
+      Boolean(r.active_driver_id) && !isMicLeaseExpired(r.active_driver_expires_at);
+    return {
+      id: r.id,
+      slug: r.slug,
+      title: r.title,
+      mode: r.mode,
+      activeDriverHandle:
+        hasActiveDriver && r.active_driver_id ? (handleMap.get(r.active_driver_id) ?? null) : null,
+      isLive: Boolean(r.active_run_id),
+      createdAt: r.created_at,
+    };
+  });
 
   return NextResponse.json({ rooms: summaries }, { status: 200 });
 }
@@ -106,6 +115,7 @@ export async function POST(request: Request) {
     citations: [],
   };
 
+  const activeDriverExpiresAt = computeMicExpiresAt();
   const { data: room, error } = await supabase
     .from("hb_rooms")
     .insert({
@@ -113,6 +123,7 @@ export async function POST(request: Request) {
       title: parsed.data.title,
       mode: parsed.data.mode,
       active_driver_id: auth.user.id,
+      active_driver_expires_at: activeDriverExpiresAt,
       created_by: auth.user.id,
       is_public: true,
       whiteboard_json: initialWhiteboard as unknown as Json,

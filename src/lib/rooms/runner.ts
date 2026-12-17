@@ -71,20 +71,45 @@ function truncateText(text: string, maxLen: number): string {
   return `${clean.slice(0, maxLen - 1).trimEnd()}…`;
 }
 
-function extractHighlights(answer: string, mode: HoneybeeMode): string[] {
-  const lines = answer
+function stripRawLatexAndCode(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/\$\$[\s\S]*?\$\$/g, " ")
+    .replace(/\\\[[\s\S]*?\\\]/g, " ")
+    .replace(/\\\(([^]*?)\\\)/g, "$1")
+    .replace(/\$([^$\n]{1,64})\$/g, "$1")
+    .replace(/\\(begin|end)\{[^}]*\}/g, " ")
+    .replace(/\\(?:frac|sum|prod|int|sqrt|left|right|cdot|times|leq|geq|neq|approx|to)\b/g, " ")
+    .replace(/\\\[|\\\]|\$\$/g, " ");
+}
+
+function cleanWhiteboardText(text: string): string {
+  return stripRawLatexAndCode(text)
+    .replace(/[*_`#>]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractProofInvariants(answer: string): string[] {
+  const sanitized = answer
+    .replace(/```[\s\S]*?```/g, "\n")
+    .replace(/\$\$[\s\S]*?\$\$/g, "\n")
+    .replace(/\\\[[\s\S]*?\\\]/g, "\n");
+
+  const lines = sanitized
     .split(/\r?\n/)
     .map((line) => line.replace(/^[-*•\d.)\s]+/, "").trim())
-    .filter((line) => line.length >= 12 && line.length <= 140);
+    .map((line) => cleanWhiteboardText(line))
+    .filter((line) => line.length >= 12 && line.length <= 120)
+    .filter((line) => !/[\\{}]|\$\$|\\\[|\\\]/.test(line));
 
   const keywords =
-    mode === "proof"
-      ? /\b(invariant|proof|complexity|o\(|bound|monotonic|sliding|pointer|prefix|greedy|induction|contradiction)\b/i
-      : /\b(sour|guts|bridge|lyric|verse|chorus|motif|chord|tempo|piano|guitar|melody)\b/i;
+    /\b(invariant|proof|complexity|o\(|bound|monotonic|sliding|pointer|prefix|greedy|induction|contradiction|base case|pigeonhole|modular)\b/i;
 
-  const matched = lines.filter((line) => keywords.test(line));
-  const candidates = matched.length > 0 ? matched : lines;
-  return candidates.slice(0, 3).map((item) => truncateText(item, 110));
+  return lines
+    .filter((line) => keywords.test(line))
+    .slice(0, 2)
+    .map((item) => truncateText(item, 90));
 }
 
 export function buildWhiteboardUpdate(params: {
@@ -96,33 +121,34 @@ export function buildWhiteboardUpdate(params: {
 }): WhiteboardState {
   const { current, mode, prompt, answer, citations } = params;
 
-  const nextTopic = truncateText(prompt, 72) || current.topic;
-  const extracted = extractHighlights(answer, mode);
+  const cleanTopicPrompt = cleanWhiteboardText(prompt);
+  const nextTopic =
+    truncateText(cleanTopicPrompt, 64) ||
+    truncateText(cleanWhiteboardText(current.topic), 64) ||
+    "Main Stage";
 
-  const mergeUnique = (incoming: string[], existing: string[], limit = 5): string[] => {
+  const extractedInvariants = mode === "proof" ? extractProofInvariants(answer) : [];
+
+  const mergeUnique = (incoming: string[], existing: string[], limit = 3): string[] => {
     const seen = new Set<string>();
     const result: string[] = [];
     for (const item of [...incoming, ...existing]) {
-      const normalized = item.trim();
-      if (!normalized) continue;
-      const key = normalized.toLowerCase();
+      const normalized = cleanWhiteboardText(item);
+      if (!normalized || /[\\{}]|\$\$|\\\[|\\\]/.test(normalized)) continue;
+      const truncated = truncateText(normalized, 90);
+      const key = truncated.toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);
-      result.push(normalized);
+      result.push(truncated);
       if (result.length >= limit) break;
     }
     return result;
   };
 
   const invariants =
-    mode === "proof" ? mergeUnique(extracted, current.invariants, 5) : current.invariants;
-
-  const citationTopics =
-    mode === "lyric" ? citations.map((c) => c.topic || c.title).filter(Boolean) : [];
-  const lyricMotifs =
-    mode === "lyric"
-      ? mergeUnique([...extracted, ...citationTopics], current.lyricMotifs, 5)
-      : current.lyricMotifs;
+    mode === "proof"
+      ? mergeUnique(extractedInvariants, current.invariants, 3)
+      : mergeUnique([], current.invariants, 3);
 
   const mergedCitations: RagCitation[] = [];
   const seenCit = new Set<string>();
@@ -134,16 +160,25 @@ export function buildWhiteboardUpdate(params: {
     if (mergedCitations.length >= 6) break;
   }
 
-  const answerExcerpt = truncateText(answer, 180);
-  const rollingSummary = answerExcerpt
-    ? `${truncateText(prompt, 80)} — ${answerExcerpt}`
-    : current.rollingSummary;
+  const cleanPrompt = truncateText(cleanTopicPrompt, 56);
+  const cleanAnswer = cleanWhiteboardText(
+    answer
+      .split(/\r?\n/)
+      .map((line) => line.replace(/^[-*•\d.)\s]+/, "").trim())
+      .filter(Boolean)
+      .join(" ")
+  );
+  const rawSummary = cleanAnswer
+    ? cleanPrompt
+      ? `${cleanPrompt} — ${cleanAnswer}`
+      : cleanAnswer
+    : cleanPrompt || cleanWhiteboardText(current.rollingSummary) || "Room ready.";
 
   return {
     topic: nextTopic,
     invariants,
-    lyricMotifs,
-    rollingSummary: truncateText(rollingSummary, 280),
+    lyricMotifs: [],
+    rollingSummary: truncateText(rawSummary, 160),
     citations: mergedCitations,
   };
 }

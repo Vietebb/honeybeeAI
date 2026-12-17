@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireSessionUser } from "@/lib/auth/session";
+import { computeMicExpiresAt, isMicLeaseExpired } from "@/lib/rooms/mic";
 import { broadcastRoomEvent, getSupabaseAdmin } from "@/lib/supabase/admin";
 import { HandoffMicSchema } from "@/lib/validators/honeybee";
 
@@ -35,7 +36,7 @@ export async function POST(
 
   const { data: room, error: roomError } = await supabase
     .from("hb_rooms")
-    .select("id, slug, active_driver_id")
+    .select("id, slug, active_driver_id, active_driver_expires_at")
     .eq("slug", slug)
     .maybeSingle();
 
@@ -43,15 +44,19 @@ export async function POST(
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
+  const leaseExpired =
+    room.active_driver_id !== null && isMicLeaseExpired(room.active_driver_expires_at);
+  const effectiveDriverId = leaseExpired ? null : room.active_driver_id;
+
   const targetHandle = parsed.data.targetHandle;
   let nextDriverId: string | null = null;
   let nextDriverHandle: string | null = null;
 
   if (!targetHandle) {
-    if (room.active_driver_id === null) {
+    if (effectiveDriverId === null) {
       nextDriverId = auth.user.id;
       nextDriverHandle = auth.user.handle;
-    } else if (room.active_driver_id === auth.user.id) {
+    } else if (effectiveDriverId === auth.user.id) {
       nextDriverId = null;
       nextDriverHandle = null;
     } else {
@@ -61,7 +66,7 @@ export async function POST(
       );
     }
   } else {
-    if (room.active_driver_id !== null && room.active_driver_id !== auth.user.id) {
+    if (effectiveDriverId !== null && effectiveDriverId !== auth.user.id) {
       return NextResponse.json(
         { error: "Only the active Driver can hand off the mic." },
         { status: 403 }
@@ -85,18 +90,37 @@ export async function POST(
     nextDriverHandle = targetUser.handle;
   }
 
-  const { error: updateError } = await supabase
+  const nextDriverExpiresAt = nextDriverId !== null ? computeMicExpiresAt() : null;
+
+  let updateQuery = supabase
     .from("hb_rooms")
-    .update({ active_driver_id: nextDriverId })
+    .update({
+      active_driver_id: nextDriverId,
+      active_driver_expires_at: nextDriverExpiresAt,
+    })
     .eq("id", room.id);
+
+  updateQuery =
+    room.active_driver_id === null
+      ? updateQuery.is("active_driver_id", null)
+      : updateQuery.eq("active_driver_id", room.active_driver_id);
+
+  const { data: updatedRooms, error: updateError } = await updateQuery.select("id");
 
   if (updateError) {
     return NextResponse.json({ error: updateError.message }, { status: 500 });
+  }
+  if (!updatedRooms || updatedRooms.length === 0) {
+    return NextResponse.json(
+      { error: "Another participant currently holds the Driver mic." },
+      { status: 403 }
+    );
   }
 
   await broadcastRoomEvent(room.slug, "driver:changed", {
     activeDriverId: nextDriverId,
     activeDriverHandle: nextDriverHandle,
+    activeDriverExpiresAt: nextDriverExpiresAt,
   });
 
   return NextResponse.json(
@@ -104,6 +128,7 @@ export async function POST(
       ok: true,
       activeDriverId: nextDriverId,
       activeDriverHandle: nextDriverHandle,
+      activeDriverExpiresAt: nextDriverExpiresAt,
     },
     { status: 200 }
   );
