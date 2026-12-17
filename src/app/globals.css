@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-canvas: #0e0d0b;
+  --bg-surface: #171511;
+  --bg-elevated: #211e18;
+  --border-hairline: rgba(245, 239, 226, 0.11);
+  --border-strong: rgba(245, 239, 226, 0.24);
+  --ink-primary: #f5efe2;
+  --ink-secondary: #b4aa99;
+  --ink-muted: #6e6659;
+  --accent-lyric: #e2a43b;
+  --accent-proof: #7fb69e;
+  --status-danger: #d96b6b;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+  }
+
+  * {
+    border-color: var(--border-hairline);
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent-lyric);
+    outline-offset: 2px;
+  }
+}
+
+.studio-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.studio-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(245, 239, 226, 0.16);
+  border-radius: 9999px;
+}
+
+.studio-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 239, 226, 0.28);
+}
+
+@keyframes studio-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.animate-studio-pulse {
+  animation: studio-pulse 1.8s ease-in-out infinite;
+}
