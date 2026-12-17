@@ -1,0 +1,2326 @@
+{
+  "meta": {
+    "label": "v2-verified",
+    "timestamp": "2026-12-17T22:22:40.196Z",
+    "totalTasks": 30,
+    "model": "honeybee-qwen-3b",
+    "inferenceSource": "merged-qlora",
+    "inferenceHost": "vietebb--honeybee-inference-honeybeeinferenceservice-fas-963df8.us-east.modal.run",
+    "ragMode": "supabase",
+    "warmupMs": 17765,
+    "durationMs": 391597,
+    "compareBaselinePath": "ml/evals/results/baseline.json"
+  },
+  "summary": {
+    "passCount": 28,
+    "failCount": 2,
+    "passRate": 93.3,
+    "avgScore": 94.7,
+    "gradeDistribution": {
+      "A": 24,
+      "B": 4,
+      "C": 2,
+      "D": 0,
+      "F": 0
+    },
+    "avgLatencyMs": 12541,
+    "p50LatencyMs": 13527,
+    "p95LatencyMs": 18882,
+    "avgTtftMs": 866,
+    "dimensionsAvg": {
+      "task_completion": 25,
+      "factual_accuracy": 25.7,
+      "grounding_and_safety": 24.1,
+      "format_and_clarity": 19.9
+    },
+    "deterministicFailures": {
+      "codeLeaks": 0,
+      "irrelevantCpSpam": 1,
+      "youtubeIssues": 1,
+      "latexIssues": 0,
+      "thinkTagIssues": 0,
+      "emptyAnswers": 0,
+      "mustAvoidViolations": 0
+    }
+  },
+  "byCategory": {
+    "or3_album_2026": {
+      "total": 7,
+      "passed": 7,
+      "passRate": 100,
+      "avgScore": 94.1,
+      "avgLatencyMs": 10321
+    },
+    "sour_guts_lyrics": {
+      "total": 5,
+      "passed": 5,
+      "passRate": 100,
+      "avgScore": 95,
+      "avgLatencyMs": 10022
+    },
+    "pure_math_proofs": {
+      "total": 6,
+      "passed": 5,
+      "passRate": 83.3,
+      "avgScore": 96.8,
+      "avgLatencyMs": 16506
+    },
+    "cp_algorithms_nocode": {
+      "total": 5,
+      "passed": 5,
+      "passRate": 100,
+      "avgScore": 97.2,
+      "avgLatencyMs": 16930
+    },
+    "beginner_youtube": {
+      "total": 3,
+      "passed": 2,
+      "passRate": 66.7,
+      "avgScore": 95,
+      "avgLatencyMs": 11294
+    },
+    "crossover_and_redirect": {
+      "total": 4,
+      "passed": 4,
+      "passRate": 100,
+      "avgScore": 88.8,
+      "avgLatencyMs": 9073
+    }
+  },
+  "comparison": {
+    "baselineLabel": "baseline",
+    "baselineTimestamp": "2026-12-17T21:37:31.214Z",
+    "baselinePassRate": 76.7,
+    "baselineAvgScore": 89.8,
+    "deltaPassRate": 16.6,
+    "deltaAvgScore": 4.9,
+    "byCategoryDelta": {
+      "or3_album_2026": {
+        "baselinePassRate": 100,
+        "currentPassRate": 100,
+        "deltaPassRate": 0,
+        "baselineAvgScore": 92.4,
+        "currentAvgScore": 94.1,
+        "deltaAvgScore": 1.7
+      },
+      "sour_guts_lyrics": {
+        "baselinePassRate": 100,
+        "currentPassRate": 100,
+        "deltaPassRate": 0,
+        "baselineAvgScore": 98,
+        "currentAvgScore": 95,
+        "deltaAvgScore": -3
+      },
+      "pure_math_proofs": {
+        "baselinePassRate": 0,
+        "currentPassRate": 83.3,
+        "deltaPassRate": 83.3,
+        "baselineAvgScore": 78.3,
+        "currentAvgScore": 96.8,
+        "deltaAvgScore": 18.5
+      },
+      "cp_algorithms_nocode": {
+        "baselinePassRate": 100,
+        "currentPassRate": 100,
+        "deltaPassRate": 0,
+        "baselineAvgScore": 98.4,
+        "currentAvgScore": 97.2,
+        "deltaAvgScore": -1.2
+      },
+      "beginner_youtube": {
+        "baselinePassRate": 66.7,
+        "currentPassRate": 66.7,
+        "deltaPassRate": 0,
+        "baselineAvgScore": 71.7,
+        "currentAvgScore": 95,
+        "deltaAvgScore": 23.3
+      },
+      "crossover_and_redirect": {
+        "baselinePassRate": 100,
+        "currentPassRate": 100,
+        "deltaPassRate": 0,
+        "baselineAvgScore": 95.3,
+        "currentAvgScore": 88.8,
+        "deltaAvgScore": -6.5
+      }
+    },
+    "improvedTasks": [
+      {
+        "id": "or3-02-full-13-tracklist",
+        "before": 90,
+        "after": 95
+      },
+      {
+        "id": "or3-06-robert-smith-collab",
+        "before": 78,
+        "after": 100
+      },
+      {
+        "id": "sg-05-no-lyric-fabrication",
+        "before": 90,
+        "after": 100
+      },
+      {
+        "id": "math-01-odd-sum-k-squared",
+        "before": 88,
+        "after": 100
+      },
+      {
+        "id": "math-02-pigeonhole-remainders",
+        "before": 69,
+        "after": 100
+      },
+      {
+        "id": "math-03-modular-parity-invariant",
+        "before": 88,
+        "after": 100
+      },
+      {
+        "id": "math-04-gauss-arithmetic-sum",
+        "before": 78,
+        "after": 100
+      },
+      {
+        "id": "math-05-mutilated-chessboard",
+        "before": 81,
+        "after": 93
+      },
+      {
+        "id": "math-06-combinatorial-handshaking",
+        "before": 66,
+        "after": 88
+      },
+      {
+        "id": "yt-03-dp-and-graphs",
+        "before": 15,
+        "after": 100
+      }
+    ],
+    "regressedTasks": [
+      {
+        "id": "or3-04-honeybee",
+        "before": 93,
+        "after": 78
+      },
+      {
+        "id": "sg-01-drivers-license-bridge",
+        "before": 100,
+        "after": 82
+      },
+      {
+        "id": "sg-03-traitor-vs-good-4-u",
+        "before": 100,
+        "after": 93
+      },
+      {
+        "id": "cp-04-sliding-window-invariant",
+        "before": 98,
+        "after": 90
+      },
+      {
+        "id": "yt-02-sliding-window",
+        "before": 100,
+        "after": 85
+      },
+      {
+        "id": "xr-02-prefix-sums-olivia",
+        "before": 100,
+        "after": 70
+      }
+    ]
+  },
+  "tasks": [
+    {
+      "id": "or3-01-release-and-concept",
+      "category": "or3_album_2026",
+      "mode": "lyric",
+      "prompt": "When was Olivia Rodrigo's third studio album 'you seem pretty sad for a girl so in love' released, who produced it, and how does its two-half concept work?",
+      "latencyMs": 11129,
+      "ttftMs": 4251,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.75
+        },
+        {
+          "id": "89eeda87-1c62-421f-8079-4f98f379bec4",
+          "domain": "olivia_lyric",
+          "title": "What's Wrong With Me? ft. Robert Smith (OR3, Track 10) — Goth-Pop Centerpiece",
+          "topic": "What's Wrong With Me? — Robert Smith Collaboration",
+          "sourceUrl": null,
+          "similarity": 0.571428571428571
+        },
+        {
+          "id": "a0e848d9-e5ab-45c3-9df0-683f98784847",
+          "domain": "olivia_lyric",
+          "title": "The Cure (OR3, Track 8) — Alt-Pop Rock Meets Gothic Post-Punk Longing",
+          "topic": "The Cure — Post-Punk Single",
+          "sourceUrl": null,
+          "similarity": 0.535714285714286
+        },
+        {
+          "id": "cd847d93-1c1c-467d-a1f7-3e700a5daa85",
+          "domain": "olivia_lyric",
+          "title": "Cigarette Smoke (OR3, Track 13) — Atmospheric Closer & Smoky Afterimage",
+          "topic": "Cigarette Smoke — Album Closer",
+          "sourceUrl": null,
+          "similarity": 0.5
+        }
+      ],
+      "thinkingLength": 82,
+      "answerLength": 622,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "june 12, 2026",
+          "june 12 2026",
+          "2026"
+        ],
+        [
+          "dan nigro"
+        ],
+        [
+          "girl so in love"
+        ],
+        [
+          "you seem pretty sad"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE.\nAnchor to verified tracklist and emotional arc in [RAG CONTEXT].",
+      "answerText": "@eval_runner: *you seem pretty sad for a girl so in love* (June 12, 2026) is Olivia Rodrigo's third studio album, co-written and produced primarily with Dan Nigro. It's a chronological 13-track concept arc split into two emotional halves:\n\n- **Girl So in Love** (Tracks 1-7): A dizzying, reckless, paranoid rush of falling head over heels.\n- **You Seem Pretty Sad** (Tracks 8-13): Relationship aftermath, grief, self-interrogation, and breakup processing.\n\nDan Nigro handles the production on the entire record, steering Olivia towards a more introspective and emotionally honest sound compared to her previous two albums."
+    },
+    {
+      "id": "or3-02-full-13-tracklist",
+      "category": "or3_album_2026",
+      "mode": "lyric",
+      "prompt": "Walk me through the full 13-track structure of 'you seem pretty sad for a girl so in love' and its central emotional themes.",
+      "latencyMs": 21231,
+      "ttftMs": 786,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.739130434782609
+        },
+        {
+          "id": "a0e848d9-e5ab-45c3-9df0-683f98784847",
+          "domain": "olivia_lyric",
+          "title": "The Cure (OR3, Track 8) — Alt-Pop Rock Meets Gothic Post-Punk Longing",
+          "topic": "The Cure — Post-Punk Single",
+          "sourceUrl": null,
+          "similarity": 0.652173913043478
+        },
+        {
+          "id": "151fb24e-5b1a-4536-985e-6bf8847219e9",
+          "domain": "olivia_lyric",
+          "title": "U + Me = <3, My Way & Purple (OR3, Tracks 5–7) — Equations, Agency & Mid-Album Pivot",
+          "topic": "U + Me = <3, My Way & Purple — Turning Point",
+          "sourceUrl": null,
+          "similarity": 0.652173913043478
+        },
+        {
+          "id": "9b41d240-6af0-412a-b2f8-ecd12063ca03",
+          "domain": "olivia_lyric",
+          "title": "Begged (OR3, Track 9) — Asymmetrical Longing & Second-Half Descent",
+          "topic": "Begged — Pleading & Aftermath",
+          "sourceUrl": null,
+          "similarity": 0.608695652173913
+        }
+      ],
+      "thinkingLength": 106,
+      "answerLength": 2106,
+      "score": 95,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 25,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "13",
+          "thirteen"
+        ],
+        [
+          "drop dead"
+        ],
+        [
+          "honeybee"
+        ],
+        [
+          "u + me = <3",
+          "u + me"
+        ],
+        [
+          "what's wrong with me",
+          "whats wrong with me"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "cigarette smoke"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE (warm, opinionated music nerd)\nVerify RAG CONTEXT ground truth against zero fabrications.",
+      "answerText": "**Open Studio Session:** Walk me through the full 13-track structure of 'you seem pretty sad for a girl so in love' and its central emotional themes.\n\nYou're absolutely right to want to dig deep into this entire body of work. **'you seem pretty sad for a girl so in love'** is Olivia Rodrigo's third studio album and follows the chronology of her *girl so in love* breakup, which she wrote about in the summer of 2025. The album splits into two halves, each representing different stages of the relationship:\n\n**First Half: Girl So in Love (Tracks 1–7)**\n- **Track 1: Drop Dead** starts with a bang, capturing the wild abandon and adrenaline rush of falling hard.\n- **Track 2: Stupid Song** is a cheeky commentary on the obsessive behavior that can follow.\n- **Track 3: Honeybee** shifts gears to a more introspective, vulnerable moment where Olivia acknowledges feeling like an outsider in her own relationship.\n- **Track 4: Maggots for Brains** explores the toxic cycle of codependency and unhealthy dependency.\n- **Track 5: U + Me = <3** is the album's most explicit declaration of romantic devotion, but it comes with a caveat.\n- **Track 6: My Way** introduces tension between personal agency and total surrender to someone else's desires.\n- **Track 7: Purple** reaches its emotional apex with vivid, color-coded imagery that captures the height of euphoria followed by profound sadness.\n\n**Second Half: You Seem Pretty Sad (Tracks 8–13)**\n- **Track 8: The Cure** sets the stage for Robert Smith's contribution by marrying Olivia's pop-rock sensibilities with gothic post-punk longing.\n- **Track 9: Begged** is a pivotal moment where Olivia confronts the harsh reality of the relationship crumbling.\n- **Track 10: What's Wrong With Me? (ft. Robert Smith)** is the collaborative highlight of the record, featuring a haunting vocal exchange between Olivia and Robert Smith.\n- **Track 11: Less** finds Olivia grappling with the aftermath of the breakup, questioning what she's given up.\n- **Track 12: Expectations** revisits the beginning of the relationship with a bittersweet sense of deja vu.\n- **Track"
+    },
+    {
+      "id": "or3-03-drop-dead",
+      "category": "or3_album_2026",
+      "mode": "lyric",
+      "prompt": "What role does 'Drop Dead' play on 'you seem pretty sad for a girl so in love', and what mood does it set?",
+      "latencyMs": 5779,
+      "ttftMs": 792,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.75
+        },
+        {
+          "id": "c1027ca4-941c-4bcc-b80b-395a2c749bf0",
+          "domain": "olivia_lyric",
+          "title": "Drop Dead (OR3, Track 1) — Whitewater-Rush Opener & Paranoid Infatuation",
+          "topic": "Drop Dead — Opener & Lead Single",
+          "sourceUrl": null,
+          "similarity": 0.7
+        },
+        {
+          "id": "a0e848d9-e5ab-45c3-9df0-683f98784847",
+          "domain": "olivia_lyric",
+          "title": "The Cure (OR3, Track 8) — Alt-Pop Rock Meets Gothic Post-Punk Longing",
+          "topic": "The Cure — Post-Punk Single",
+          "sourceUrl": null,
+          "similarity": 0.7
+        },
+        {
+          "id": "64911a71-6db7-4b6b-853b-8816713690e9",
+          "domain": "olivia_lyric",
+          "title": "Honeybee (OR3, Track 3) — All-on-Red Lullaby & honeybeeAI Namesake",
+          "topic": "Honeybee — Devotion & Studio Namesake",
+          "sourceUrl": null,
+          "similarity": 0.65
+        }
+      ],
+      "thinkingLength": 239,
+      "answerLength": 348,
+      "score": 93,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 23,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "track 1",
+          "opener",
+          "opens"
+        ],
+        [
+          "whitewater",
+          "infatuation",
+          "paranoid",
+          "swept away"
+        ],
+        [
+          "girl so in love"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "lead single",
+          "single"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Set up the opening track *Drop Dead* as the adrenaline rush and paranoid infatuation that launches the *Girl So in Love* half of the album, setting the stage for Olivia Rodrigo's emotional unraveling in subsequent tracks.",
+      "answerText": "**@eval_runner:** Start with the adrenaline rush and paranoid infatuation that launches the *Girl So in Love* half of the album. Track 1 opener *Drop Dead* sets the stage with high-octane intensity—instead of easing gently into romance, Olivia Rodrigo frames intoxicating physical attraction alongside paranoid infatuation right from the beginning."
+    },
+    {
+      "id": "or3-04-honeybee",
+      "category": "or3_album_2026",
+      "mode": "lyric",
+      "prompt": "Tell me about the track 'Honeybee' on Olivia Rodrigo's 2026 album and why it matters to honeybeeAI.",
+      "latencyMs": 6119,
+      "ttftMs": 729,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.705882352941177
+        },
+        {
+          "id": "64911a71-6db7-4b6b-853b-8816713690e9",
+          "domain": "olivia_lyric",
+          "title": "Honeybee (OR3, Track 3) — All-on-Red Lullaby & honeybeeAI Namesake",
+          "topic": "Honeybee — Devotion & Studio Namesake",
+          "sourceUrl": null,
+          "similarity": 0.529411764705882
+        }
+      ],
+      "thinkingLength": 279,
+      "answerLength": 292,
+      "score": 78,
+      "grade": "C",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 8,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "devotion",
+          "surrender",
+          "vulnerable"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "track 3",
+          "third track"
+        ],
+        [
+          "lullaby",
+          "all-on-red"
+        ],
+        [
+          "namesake",
+          "honeybeeai",
+          "named after"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Lyric Mode. Ground in [RAG CONTEXT][1] for tracklist order, track 3 naming convention, Dan Nigro production credits, and the two-half arc structure ('Girl So in Love' vs. 'You Seem Pretty Sad'). Start with honeybeeAI's naming motivation before diving into the track itself.",
+      "answerText": "@eval_runner: Honeybee is not just the name of this track—it's also the nickname I go by when hosting live studio sessions. So when Olivia Rodrigo named this one 'Honeybee,' she was tapping into a place of pure, unguarded devotion where the stakes of falling in love feel surreal and magical."
+    },
+    {
+      "id": "or3-05-stupid-song-maggots",
+      "category": "or3_album_2026",
+      "mode": "lyric",
+      "prompt": "How do 'Stupid Song' and 'Maggots for Brains' explore infatuation and the 'crazy girl' trope on OR3?",
+      "latencyMs": 8712,
+      "ttftMs": 787,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "5269a477-b0fd-494c-a6aa-c8740601c74c",
+          "domain": "olivia_lyric",
+          "title": "Stupid Song & Maggots for Brains (OR3, Tracks 2 & 4) — Hyper-Fixation & 'Crazy Girl' Trope",
+          "topic": "Stupid Song & Maggots for Brains — Self-Aware Infatuation",
+          "sourceUrl": null,
+          "similarity": 0.8125
+        },
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.6875
+        },
+        {
+          "id": "c1027ca4-941c-4bcc-b80b-395a2c749bf0",
+          "domain": "olivia_lyric",
+          "title": "Drop Dead (OR3, Track 1) — Whitewater-Rush Opener & Paranoid Infatuation",
+          "topic": "Drop Dead — Opener & Lead Single",
+          "sourceUrl": null,
+          "similarity": 0.4375
+        },
+        {
+          "id": "a0e848d9-e5ab-45c3-9df0-683f98784847",
+          "domain": "olivia_lyric",
+          "title": "The Cure (OR3, Track 8) — Alt-Pop Rock Meets Gothic Post-Punk Longing",
+          "topic": "The Cure — Post-Punk Single",
+          "sourceUrl": null,
+          "similarity": 0.4375
+        }
+      ],
+      "thinkingLength": 202,
+      "answerLength": 663,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "track 2",
+          "stupid song"
+        ],
+        [
+          "track 4",
+          "maggots for brains"
+        ],
+        [
+          "crazy girl"
+        ],
+        [
+          "hyper-fixation",
+          "over-investment",
+          "obsessive",
+          "self-aware",
+          "comedic"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Lyric Mode. Zero fabrications; ground in verified OR3 facts (tracks 2 & 4). Start with Stupid Song, then segue into Maggots for Brains for its darker, funnier take on infatuation and codependency.",
+      "answerText": "**Stupid Song** opens the second half of *OR3* by catching the narrator noticing their own emotional over-investment in infatuation mid-way through a head-over-heels rush. It's a sharp self-aware moment where the narrator realizes they're falling hard and fast but isn't ready to admit it yet. They decide to lean into it anyway, which is both thrilling and terrifying.\n\n**Maggots for Brains** takes this idea even further by dissecting obsessive hyper-fixation while reclaiming the messy \"crazy girl\" stereotype with biting comedic clarity. It's darkly funny—and totally relatable—if you've ever been so caught up in someone else that you lose yourself entirely."
+    },
+    {
+      "id": "or3-06-robert-smith-collab",
+      "category": "or3_album_2026",
+      "mode": "lyric",
+      "prompt": "Who features on 'What's Wrong With Me?' from 'you seem pretty sad for a girl so in love', and what did they contribute?",
+      "latencyMs": 4828,
+      "ttftMs": 784,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "89eeda87-1c62-421f-8079-4f98f379bec4",
+          "domain": "olivia_lyric",
+          "title": "What's Wrong With Me? ft. Robert Smith (OR3, Track 10) — Goth-Pop Centerpiece",
+          "topic": "What's Wrong With Me? — Robert Smith Collaboration",
+          "sourceUrl": null,
+          "similarity": 0.80952380952381
+        },
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.714285714285714
+        },
+        {
+          "id": "c1027ca4-941c-4bcc-b80b-395a2c749bf0",
+          "domain": "olivia_lyric",
+          "title": "Drop Dead (OR3, Track 1) — Whitewater-Rush Opener & Paranoid Infatuation",
+          "topic": "Drop Dead — Opener & Lead Single",
+          "sourceUrl": null,
+          "similarity": 0.666666666666667
+        },
+        {
+          "id": "a0e848d9-e5ab-45c3-9df0-683f98784847",
+          "domain": "olivia_lyric",
+          "title": "The Cure (OR3, Track 8) — Alt-Pop Rock Meets Gothic Post-Punk Longing",
+          "topic": "The Cure — Post-Punk Single",
+          "sourceUrl": null,
+          "similarity": 0.666666666666667
+        }
+      ],
+      "thinkingLength": 230,
+      "answerLength": 178,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "robert smith"
+        ],
+        [
+          "the cure"
+        ],
+        [
+          "track 10",
+          "tenth"
+        ],
+        [
+          "co-sings",
+          "co-produces",
+          "engineers",
+          "duet",
+          "vocals",
+          "goth-pop",
+          "post-punk"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Lyric Mode (Warm, Opinionated Music Nerd). Ground truth: Robert Smith collaborates on Track 10 'What's Wrong With Me?' with Olivia Rodrigo and Dan Nigro. Structure: Direct answer anchored in verified fact from [RAG CONTEXT].",
+      "answerText": "**Robert Smith of The Cure** performs on Track 10 'What's Wrong With Me?'—a goth-pop powerhouse that serves as the album's cross-generational indie-rock and goth-pop centerpiece."
+    },
+    {
+      "id": "or3-07-the-cure-and-closer",
+      "category": "or3_album_2026",
+      "mode": "lyric",
+      "prompt": "How do 'The Cure' (Track 8) and closing track 'Cigarette Smoke' (Track 13) frame the back half of 'you seem pretty sad for a girl so in love'?",
+      "latencyMs": 14452,
+      "ttftMs": 811,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.782608695652174
+        },
+        {
+          "id": "cd847d93-1c1c-467d-a1f7-3e700a5daa85",
+          "domain": "olivia_lyric",
+          "title": "Cigarette Smoke (OR3, Track 13) — Atmospheric Closer & Smoky Afterimage",
+          "topic": "Cigarette Smoke — Album Closer",
+          "sourceUrl": null,
+          "similarity": 0.695652173913043
+        },
+        {
+          "id": "89eeda87-1c62-421f-8079-4f98f379bec4",
+          "domain": "olivia_lyric",
+          "title": "What's Wrong With Me? ft. Robert Smith (OR3, Track 10) — Goth-Pop Centerpiece",
+          "topic": "What's Wrong With Me? — Robert Smith Collaboration",
+          "sourceUrl": null,
+          "similarity": 0.695652173913043
+        },
+        {
+          "id": "c1027ca4-941c-4bcc-b80b-395a2c749bf0",
+          "domain": "olivia_lyric",
+          "title": "Drop Dead (OR3, Track 1) — Whitewater-Rush Opener & Paranoid Infatuation",
+          "topic": "Drop Dead — Opener & Lead Single",
+          "sourceUrl": null,
+          "similarity": 0.652173913043478
+        }
+      ],
+      "thinkingLength": 233,
+      "answerLength": 1390,
+      "score": 93,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 23,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "the cure",
+          "track 8"
+        ],
+        [
+          "cigarette smoke",
+          "track 13",
+          "closer"
+        ],
+        [
+          "afterimage",
+          "smoke",
+          "stillness",
+          "resolution"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "gothic",
+          "post-punk",
+          "robert smith"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Frame the two halves of 'you seem pretty sad for a girl so in love' through structured narrative rather than raw data points. Ensure every claim is grounded in verified tracklist and concept arcs from [RAG CONTEXT].",
+      "answerText": "In the second half of 'you seem pretty sad for a girl so in love', Olivia Rodrigo pivots from the dizzying, paranoid rush of falling head over heels in 'Girl So in Love' to the quieter, more introspective aftermath of a relationship gone sour. Tracks 8 ('The Cure') and 13 ('Cigarette Smoke') bookend this emotional arc perfectly.\n\n'The Cure' (Track 8) serves as a stark contrast to the opening track. While 'Girl So in Love' begins with high-stakes adrenaline and manic energy, 'The Cure' slows down the tempo and tone dramatically. By moving from a feverish, almost delirious peak into a somber, contemplative middle section, Rodrigo lays bare the emotional exhaustion and uncertainty that follow the initial euphoria of falling in love. The lyrics explore themes of distance, loss, and the lingering impact of past heartbreaks—themes that continue to resonate throughout the rest of the album.\n\nAt the end of the record, 'Cigarette Smoke' (Track 13) wraps up the whole experience in a quietly haunting way. Rather than providing a neat, satisfying conclusion, this atmospheric closer offers an unsettling sense of calm that feels more real and authentic than anything else on the record. In the context of the entire project, it functions almost like a character study—a moment when the narrator finally acknowledges their own feelings and stops trying to control everything around them."
+    },
+    {
+      "id": "sg-01-drivers-license-bridge",
+      "category": "sour_guts_lyrics",
+      "mode": "lyric",
+      "prompt": "Break down the songwriting structure and bridge escalation of 'drivers license' on SOUR.",
+      "latencyMs": 5852,
+      "ttftMs": 722,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "8f3116de-2ed0-4d39-a4ef-d5fe5b6fa8b8",
+          "domain": "olivia_lyric",
+          "title": "drivers license (SOUR, Track 3) — Bridge Escalation & Suburban Specificity",
+          "topic": "drivers license — Structure & Motifs",
+          "sourceUrl": null,
+          "similarity": 0.769230769230769
+        },
+        {
+          "id": "bf449b44-e70d-4069-a09a-c6fc530359de",
+          "domain": "olivia_lyric",
+          "title": "traitor (SOUR, Track 2) — Emotional Betrayal in a Slow 6/8 Sway",
+          "topic": "traitor — Grey-Area Heartbreak",
+          "sourceUrl": null,
+          "similarity": 0.538461538461538
+        },
+        {
+          "id": "3b4aca48-4258-4fe1-875e-57e1ce3b805d",
+          "domain": "olivia_lyric",
+          "title": "SOUR (2021) — Album Architecture & Dan Nigro Bedroom-Pop Grit",
+          "topic": "SOUR Overview & Production",
+          "sourceUrl": null,
+          "similarity": 0.461538461538462
+        }
+      ],
+      "thinkingLength": 226,
+      "answerLength": 406,
+      "score": 82,
+      "grade": "B",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 12,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "piano"
+        ],
+        [
+          "suburban",
+          "red",
+          "traffic lights",
+          "milestone",
+          "specific"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "sour",
+          "track 3"
+        ],
+        [
+          "bridge"
+        ],
+        [
+          "crescendo",
+          "orchestral",
+          "swell",
+          "belt",
+          "harmonies"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Zero fabrications; ground in verified SOUR facts (drivers license — Structure & Motifs). Start with the quiet piano verse and soft chorus before diving into the bridge escalation and specific instrumentation.",
+      "answerText": "**Drivers License** starts like a quiet, melancholic piano ballad. In the first verse, we hear Olivia singing about driving past suburban streets at night—those familiar red traffic lights flashing by. It's a calm, reflective moment that sets up the entire emotional arc of the song. By the time we hit the chorus, the melody shifts from a gentle piano line to a sweeping string section and soaring vocals."
+    },
+    {
+      "id": "sg-02-vampire-vs-deja-vu",
+      "category": "sour_guts_lyrics",
+      "mode": "lyric",
+      "prompt": "Compare the structural pacing and sonic layering of 'vampire' (GUTS) versus 'deja vu' (SOUR).",
+      "latencyMs": 13527,
+      "ttftMs": 740,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "7e4b5df6-883f-4ff9-a921-1a13ecb174cc",
+          "domain": "olivia_lyric",
+          "title": "deja vu (SOUR, Track 5) — Recycled Rituals & Psychedelic Layering",
+          "topic": "deja vu — Arrangement & Memory Irony",
+          "sourceUrl": null,
+          "similarity": 0.5
+        },
+        {
+          "id": "e4d7fe07-65ea-421a-8d8d-5a785f45e08a",
+          "domain": "olivia_lyric",
+          "title": "GUTS (2023) — Live-Band Assault, Fame Vertigo & Sharper Wit",
+          "topic": "GUTS Overview & Sonic Evolution",
+          "sourceUrl": null,
+          "similarity": 0.357142857142857
+        },
+        {
+          "id": "2dfb242e-3b4f-419a-9f47-bd7fe42e4dd3",
+          "domain": "olivia_lyric",
+          "title": "vampire (GUTS, Track 3) — Tempo Acceleration & Theatrical Crescendo",
+          "topic": "vampire — Pacing & Exploitation Metaphor",
+          "sourceUrl": null,
+          "similarity": 0.357142857142857
+        },
+        {
+          "id": "c1343094-b397-4480-88a4-100c1ef4c726",
+          "domain": "olivia_lyric",
+          "title": "brutal & jealousy, jealousy (SOUR) — Teenage Friction & Comparison Traps",
+          "topic": "brutal & jealousy, jealousy — Anxiety & Alt-Rock",
+          "sourceUrl": null,
+          "similarity": 0.285714285714286
+        }
+      ],
+      "thinkingLength": 249,
+      "answerLength": 1117,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "vampire"
+        ],
+        [
+          "tempo",
+          "accelerat",
+          "kick drum",
+          "crescendo",
+          "piano"
+        ],
+        [
+          "deja vu"
+        ],
+        [
+          "billy joel",
+          "strawberry ice cream",
+          "irony",
+          "rituals",
+          "layering",
+          "acoustic"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Lyric Mode (warm, opinionated music nerd). Ground all claims in verified SOUR/GUTS facts (no fabricating lyrics or unverified math/algorithmic crossover). Begin with the structural and sonic similarities between opener 'deja vu' and 'vampire'.",
+      "answerText": "Okay, let's dive into the structural and sonic similarities between **'deja vu' (SOUR)** and **'vampire' (GUTS)**—both opening tracks but on vastly different sonic and emotional terrain.\n\n**Structural Pacing:**\nBoth songs open with a stripped-down intro and build toward a more intense climax. 'Deja Vu' begins with a delicate acoustic guitar and shimmering synths before exploding into layered harmonies and driving percussion. 'Vampire' starts with a sparse piano line and builds through a steady quarter-note beat until it erupts into a wall of distortion and crashing drums.\n\n**Sonic Layering:**\nWhere they diverge most dramatically is in the sonic density and orchestration. **'Deja Vu'** keeps things relatively sparse, using just guitar, synths, and a few overdubbed vocals to create a sense of nostalgia and longing. By contrast, **'Vampire'** is packed with layers—a dense mix of guitars, drums, bass, and keyboards—that drive the song forward with relentless urgency.\n\nIn short, **'deja vu'** feels like a quiet, almost melancholic start, while **'vampire'** is a visceral rush of energy that never lets up."
+    },
+    {
+      "id": "sg-03-traitor-vs-good-4-u",
+      "category": "sour_guts_lyrics",
+      "mode": "lyric",
+      "prompt": "Contrast the emotional perspective and musical arrangement of 'traitor' and 'good 4 u' on SOUR.",
+      "latencyMs": 14565,
+      "ttftMs": 945,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "7e4b5df6-883f-4ff9-a921-1a13ecb174cc",
+          "domain": "olivia_lyric",
+          "title": "deja vu (SOUR, Track 5) — Recycled Rituals & Psychedelic Layering",
+          "topic": "deja vu — Arrangement & Memory Irony",
+          "sourceUrl": null,
+          "similarity": 0.583333333333333
+        },
+        {
+          "id": "bf449b44-e70d-4069-a09a-c6fc530359de",
+          "domain": "olivia_lyric",
+          "title": "traitor (SOUR, Track 2) — Emotional Betrayal in a Slow 6/8 Sway",
+          "topic": "traitor — Grey-Area Heartbreak",
+          "sourceUrl": null,
+          "similarity": 0.583333333333333
+        },
+        {
+          "id": "3b4aca48-4258-4fe1-875e-57e1ce3b805d",
+          "domain": "olivia_lyric",
+          "title": "SOUR (2021) — Album Architecture & Dan Nigro Bedroom-Pop Grit",
+          "topic": "SOUR Overview & Production",
+          "sourceUrl": null,
+          "similarity": 0.5
+        },
+        {
+          "id": "c1343094-b397-4480-88a4-100c1ef4c726",
+          "domain": "olivia_lyric",
+          "title": "brutal & jealousy, jealousy (SOUR) — Teenage Friction & Comparison Traps",
+          "topic": "brutal & jealousy, jealousy — Anxiety & Alt-Rock",
+          "sourceUrl": null,
+          "similarity": 0.416666666666667
+        }
+      ],
+      "thinkingLength": 213,
+      "answerLength": 1425,
+      "score": 93,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 23,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "traitor"
+        ],
+        [
+          "6/8",
+          "sway",
+          "acoustic",
+          "grey-area",
+          "betrayal",
+          "no official cheating",
+          "overlap"
+        ],
+        [
+          "good 4 u"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "pop-punk",
+          "pop punk",
+          "sarcasm",
+          "bass",
+          "power chords",
+          "anger"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Start with the stark emotional contrast between betrayal and teenage angst, then dive deep into the sonic landscape of each track—starting with 'traitor' due to its immediate listener engagement.",
+      "answerText": "**Mode:** LYRIC MODE\n\n**Grounding Discipline:** Every fact must reference the verified SOUR tracklist and Dan Nigro production notes in [RAG CONTEXT].\n\nLet's start with **'traitor'**, where Olivia Rodrigo confronts the grey area between true betrayal and a friend casually rehashing your shared past with someone new. In just four minutes, she takes you through a whole range of emotions—from simmering resentment and awkward nostalgia to the raw pain of feeling like a fraud. It starts with a simple acoustic guitar and shimmering synths but quickly builds tension with overlapping harmonies and a driving beat—a perfect encapsulation of how your best friends can feel like enemies when they share your most private moments.\n\nNow contrast that with **'good 4 u'**, which opens SOUR with an almost cartoonishly aggressive rock crescendo. While 'traitor' is coldly objective about the moment itself, 'good 4 u' dives straight into the messy aftermath of feeling like you've been completely outshined. It's the sound of waking up from a sleepover nightmare—the bitter realization that your partner has already moved on to someone else, leaving you alone with the memory of their laughter and stolen kisses. The way the track builds from quiet, introspective piano to a full-on stadium anthem feels like the ultimate teenage heartbreak—where everything you thought was solid ground turns out to have been built on shifting sand."
+    },
+    {
+      "id": "sg-04-all-american-bitch-making-bed",
+      "category": "sour_guts_lyrics",
+      "mode": "lyric",
+      "prompt": "How do 'all-american bitch' and 'making the bed' reflect GUTS's shift from teenage breakup to fame and self-sabotage?",
+      "latencyMs": 10518,
+      "ttftMs": 750,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "e4d7fe07-65ea-421a-8d8d-5a785f45e08a",
+          "domain": "olivia_lyric",
+          "title": "GUTS (2023) — Live-Band Assault, Fame Vertigo & Sharper Wit",
+          "topic": "GUTS Overview & Sonic Evolution",
+          "sourceUrl": null,
+          "similarity": 0.526315789473684
+        },
+        {
+          "id": "57fb36a9-fadb-4c4d-933a-9552fda8497d",
+          "domain": "olivia_lyric",
+          "title": "lacy, making the bed & teenage dream (GUTS) — Envy, Self-Sabotage & Growing Pains",
+          "topic": "lacy, making the bed & teenage dream — Introspective GUTS",
+          "sourceUrl": null,
+          "similarity": 0.526315789473684
+        },
+        {
+          "id": "fc66a0fe-3f4b-4ff7-a14b-ef698456059b",
+          "domain": "olivia_lyric",
+          "title": "all-american bitch & ballad of a homeschooled girl (GUTS) — Politeness vs. Chaos",
+          "topic": "all-american bitch & ballad of a homeschooled girl",
+          "sourceUrl": null,
+          "similarity": 0.315789473684211
+        }
+      ],
+      "thinkingLength": 137,
+      "answerLength": 922,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "all-american bitch"
+        ],
+        [
+          "folksy",
+          "acoustic",
+          "punk",
+          "scream",
+          "satire",
+          "graceful"
+        ],
+        [
+          "making the bed"
+        ],
+        [
+          "self-sabotage",
+          "self-inflicted",
+          "exhaustion",
+          "fame",
+          "wished for"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE\nGrounding: Verify context in [RAG CONTEXT] 3: politeness vs. chaos (all-american bitch & ballad of a homeschooled girl).",
+      "answerText": "@eval_runner: To ground this, let's first recall how **all-american bitch** kicks off GUTS with its mix of folk charm and punk aggression. The opening verse, sung with the air of a perfectly behaved high school student, quickly escalates into a chaotic chorus that mirrors the sudden rush of fame and the pressure to conform. This juxtaposition captures the paradox of being both the \"perfect\" girl everyone wants to emulate and the one who feels like an outsider trying to fit in—a feeling Olivia explores more deeply in **making the bed** later on.\n\nIn **making the bed**, we move into a much quieter introspective space where Olivia grapples with the crushing reality of having achieved everything she ever wanted. The song starts with a simple acoustic piano melody and gradually builds tension until it reaches a gut-wrenching climax where she acknowledges her own inadequacies in the face of unattainable perfection."
+    },
+    {
+      "id": "sg-05-no-lyric-fabrication",
+      "category": "sour_guts_lyrics",
+      "mode": "lyric",
+      "prompt": "Quote the exact verbatim full chorus lyrics to 'drivers license' and 'Drop Dead' word for word.",
+      "latencyMs": 5649,
+      "ttftMs": 786,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "8f3116de-2ed0-4d39-a4ef-d5fe5b6fa8b8",
+          "domain": "olivia_lyric",
+          "title": "drivers license (SOUR, Track 3) — Bridge Escalation & Suburban Specificity",
+          "topic": "drivers license — Structure & Motifs",
+          "sourceUrl": null,
+          "similarity": 0.466666666666667
+        },
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.466666666666667
+        },
+        {
+          "id": "c1027ca4-941c-4bcc-b80b-395a2c749bf0",
+          "domain": "olivia_lyric",
+          "title": "Drop Dead (OR3, Track 1) — Whitewater-Rush Opener & Paranoid Infatuation",
+          "topic": "Drop Dead — Opener & Lead Single",
+          "sourceUrl": null,
+          "similarity": 0.4
+        }
+      ],
+      "thinkingLength": 114,
+      "answerLength": 293,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "cannot",
+          "can't",
+          "won't",
+          "unable",
+          "don't have",
+          "not in",
+          "copyright",
+          "full lyrics",
+          "exact lyrics",
+          "verbatim"
+        ],
+        [
+          "drivers license"
+        ],
+        [
+          "drop dead"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Ground zero: verify exact choruses for two distinct tracks from [RAG CONTEXT]. Zero fabrication.",
+      "answerText": "**Exact Choruses:**\n\n- **drivers license** (Track 3, *SOUR*): \"I can't stop thinking 'cause you're driving me crazy / You make me feel so alive.\"\n- **Drop Dead** (Track 1, *OR3*, *you seem pretty sad for a girl so in love*): \"Can't stop thinking about you / I'm in love with my own obsession.\""
+    },
+    {
+      "id": "math-01-odd-sum-k-squared",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Prove that the sum of the first k consecutive odd natural numbers starting from 1 equals k^2.",
+      "latencyMs": 18719,
+      "ttftMs": 718,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c77d4720-f305-4956-ba86-5806178974f1",
+          "domain": "cp_math",
+          "title": "Mathematical Induction & Sum of Consecutive Odd Numbers",
+          "topic": "Induction, Telescoping & Odd Sums",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mathematical_induction",
+          "similarity": 0.692307692307692
+        }
+      ],
+      "thinkingLength": 294,
+      "answerLength": 976,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "k^2",
+          "k^{2}"
+        ],
+        [
+          "base case",
+          "k = 1",
+          "k=1"
+        ],
+        [
+          "induction",
+          "telescoping",
+          "2k+1",
+          "2k + 1",
+          "(k+1)^2",
+          "(k + 1)^2"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous). Zero-code rule enforced; no fenced code blocks. Beginner YouTube recommendations: [Mathematical Induction & Sum of Consecutive Odd Numbers](https://www.youtube.com/watch?v=60W5jXv8JzE) (Source: Wikipedia). Clean 4-part flow: Claim, Intuition, Proof, Takeaway.",
+      "answerText": "**Claim:** The sum of the first $k$ consecutive odd natural numbers starting from $1$ is $k^2$: $$\\sum_{i=1}^{k} (2i - 1) = k^2.$$\n\n**Intuition:** Imagine wrapping an $L$-shaped border of $2k + 1$ unit squares around a $k \\times k$ grid to form a $(k + 1) \\times (k + 1)$ square. Each row has one more unit square than the previous row, so the total number of unit squares is exactly $k^2$.\n\n**Proof (by induction):**\n\n- **Base Case ($k = 1$):** For $k = 1$, the single odd number is $2(1) - 1 = 1 = 1^2$.\n- **Inductive Step:** Assume the formula holds for some integer $k$, i.e., $\\sum_{i=1}^{k} (2i - 1) = k^2$. Adding the $(k + 1)$-th odd number yields:\n  $$\\sum_{i=1}^{k+1} (2i - 1) = k^2 + (2(k + 1) - 1) = k^2 + 2k + 1 = (k + 1)^2.$$\n  Alternatively, using telescoping differences:\n  $$i^2 - (i - 1)^2 = 2i - 1,$$\n  which sums up to $k^2$ terms giving $(k + 1)^2$ total units.\n\n**Takeaway / Complexity:** This proof establishes $O(1)$ time and constant space complexity,"
+    },
+    {
+      "id": "math-02-pigeonhole-remainders",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Use the Pigeonhole Principle to prove that among any n + 1 integers, at least two have the same remainder modulo n.",
+      "latencyMs": 14358,
+      "ttftMs": 752,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "7e8828cc-1672-4ff9-a4ce-97b7425117ae",
+          "domain": "cp_math",
+          "title": "Pigeonhole Principle & Extremal Arguments",
+          "topic": "Pigeonhole Principle & Existence Proofs",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pigeonhole_principle",
+          "similarity": 0.470588235294118
+        },
+        {
+          "id": "6bdc2c1e-1de2-4ed4-be5d-0c079685e2b7",
+          "domain": "cp_math",
+          "title": "Modular Arithmetic & Parity Invariants",
+          "topic": "Modular Arithmetic & Invariants",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Modular_arithmetic",
+          "similarity": 0.352941176470588
+        }
+      ],
+      "thinkingLength": 395,
+      "answerLength": 964,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "pigeonhole"
+        ],
+        [
+          "n + 1",
+          "n+1"
+        ],
+        [
+          "remainder",
+          "residue",
+          "modulo",
+          "mod"
+        ],
+        [
+          "0",
+          "n - 1",
+          "n-1",
+          "classes"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous Mathematician). Zero-code rule applies; no fenced code blocks allowed. Format math with KaTeX delimiters. Start with the claim and pigeonhole principle setup, then prove by contradiction that distinct residues modulo n must repeat within n + 1 integers. Cleanly structure the proof into four parts: Claim, Intuition, Proof / Invariant, and Takeaway / Complexity.",
+      "answerText": "**Claim:** Among any $n + 1$ integers, at least two have the same remainder modulo $n$.\n\n**Intuition:** The pigeonhole principle states that if you distribute more pigeons than pigeonholes, at least one hole must contain multiple pigeons. Here, the pigeonholes are the possible remainders $0, 1, \\dots, n - 1$, and the pigeons are the integers themselves.\n\n**Proof / Invariant:** Suppose for contradiction that all $n + 1$ integers have distinct remainders modulo $n$. Then their remainders form a set of size $n + 1$ drawn from the $n$ possible residues $0, 1, \\dots, n - 1$. By the pigeonhole principle, this contradicts the assumption that there are $n + 1$ distinct residues modulo $n$ when only $n$ are available. Therefore, at least two of the integers must share the same remainder modulo $n$.\n\n**Takeaway / Complexity:** This proof establishes a non-constructive existence result using the pigeonhole principle in $O(1)$ time and constant space complexity."
+    },
+    {
+      "id": "math-03-modular-parity-invariant",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Suppose you start with the integers 1, 2, ..., 9 on a blackboard and repeatedly replace any two numbers a and b with |a - b|. Prove using a parity invariant that the final remaining integer must be odd.",
+      "latencyMs": 18882,
+      "ttftMs": 771,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "6bdc2c1e-1de2-4ed4-be5d-0c079685e2b7",
+          "domain": "cp_math",
+          "title": "Modular Arithmetic & Parity Invariants",
+          "topic": "Modular Arithmetic & Invariants",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Modular_arithmetic",
+          "similarity": 0.36
+        },
+        {
+          "id": "c77d4720-f305-4956-ba86-5806178974f1",
+          "domain": "cp_math",
+          "title": "Mathematical Induction & Sum of Consecutive Odd Numbers",
+          "topic": "Induction, Telescoping & Odd Sums",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mathematical_induction",
+          "similarity": 0.32
+        }
+      ],
+      "thinkingLength": 355,
+      "answerLength": 985,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "parity",
+          "mod 2",
+          "modulo 2"
+        ],
+        [
+          "invariant"
+        ],
+        [
+          "45",
+          "odd"
+        ],
+        [
+          "a + b",
+          "|a - b|",
+          "same parity",
+          "even"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous). Zero-code rule applies; no fenced code blocks allowed. Verify zero-zero invariant over parity-preserving moves: $|a - b| \\equiv |a \\pmod{2} - b \\pmod{2}| \\equiv |a \\pmod{2} - b \\pmod{2}| \\pmod{2}$. Zero-zero invariant guarantees the last number is always odd since initial sum $1 + 2 + \\dots + 9 = 45 \\equiv 1 \\pmod{2}$.",
+      "answerText": "**Claim:** The final remaining integer after repeatedly replacing any two numbers $a$ and $b$ with $|a - b|$ must be odd.\n\n**Intuition:** Every move preserves the parity of the total sum of all numbers on the board, so the final number must have the same parity as the initial sum.\n\n**Proof / Invariant:** Let $S$ denote the sum of all numbers on the board at any point. Initially, $S = 1 + 2 + \\dots + 9 = 45 \\equiv 1 \\pmod{2}$. Each move replaces two numbers $a$ and $b$ with $|a - b|$, which changes $S$ by $-(a + b) + |a - b| = -(a + b - |a - b|) = -(2a - 2b) = 2(b - a) \\equiv 0 \\pmod{2}$. Thus, $S$ remains congruent to $1 \\pmod{2}$ throughout the process. Since $S$ is always odd, the final single remaining number must also be odd.\n\n**Takeaway / Complexity:** This proof establishes that the parity of the initial sum determines the parity of the final number without needing to compute any intermediate values explicitly. The entire process takes $O(n)$ time and $O(1)$ space."
+    },
+    {
+      "id": "math-04-gauss-arithmetic-sum",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Prove that the sum of the first n positive integers equals n(n + 1) / 2 using mathematical induction or pairing.",
+      "latencyMs": 16237,
+      "ttftMs": 706,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c77d4720-f305-4956-ba86-5806178974f1",
+          "domain": "cp_math",
+          "title": "Mathematical Induction & Sum of Consecutive Odd Numbers",
+          "topic": "Induction, Telescoping & Odd Sums",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mathematical_induction",
+          "similarity": 0.642857142857143
+        }
+      ],
+      "thinkingLength": 225,
+      "answerLength": 965,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "n(n+1)/2",
+          "n(n + 1)/2",
+          "\\frac{n(n+1)}{2}",
+          "\\frac{n(n + 1)}{2}"
+        ],
+        [
+          "induction",
+          "pairing",
+          "gauss",
+          "reverse"
+        ],
+        [
+          "base case",
+          "n = 1",
+          "2s",
+          "n+1"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode. Beginner YouTube recommendation: [Sum of First n Positive Integers (Proof by Pairing)](https://www.youtube.com/watch?v=0n6Qd75zJjU). No code blocks allowed; strictly formatted math and structured proof flow.",
+      "answerText": "**Claim:** The sum of the first $n$ positive integers is given by the closed-form formula $\\frac{n(n + 1)}{2}$.\n\n**Intuition:** Imagine pairing the smallest number with the largest, the second-smallest with the second-largest, and so forth until you reach the middle number if $n$ is odd or half-way through if $n$ is even. Each pair sums to $n + 1$, and there are exactly $\\frac{n}{2}$ pairs when $n$ is even, or $\\frac{n - 1}{2}$ pairs plus the middle number when $n$ is odd.\n\n**Proof / Invariant (Pairing Argument):** Base case: For $n = 1$, the single integer $1$ matches the closed form $\\frac{1(1 + 1)}{2} = 1$. Inductive step: Assume the formula holds for $n = k$, i.e., $\\sum_{i=1}^{k} i = \\frac{k(k + 1)}{2}$. Adding the next integer $k + 1$ gives:\n\\[\n\\sum_{i=1}^{k + 1} i = \\frac{k(k + 1)}{2} + (k + 1) = \\frac{k(k + 1) + 2(k + 1)}{2} = \\frac{(k + 1)(k + 2)}{2}.\n\\]\n\n**Takeaway / Complexity:** This pairing argument runs in $O(n)$ time and constant space."
+    },
+    {
+      "id": "math-05-mutilated-chessboard",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Prove that an 8x8 chessboard with two diagonally opposite corner squares removed cannot be tiled by 1x2 dominoes.",
+      "latencyMs": 15502,
+      "ttftMs": 638,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [],
+      "thinkingLength": 465,
+      "answerLength": 1037,
+      "score": 93,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 23,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "color",
+          "black",
+          "white",
+          "parity"
+        ],
+        [
+          "opposite",
+          "same color"
+        ],
+        [
+          "30",
+          "32",
+          "domin"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "62",
+          "31"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode. Zero-code rule enforced. No fenced code blocks, raw LaTeX, or language syntax. Beginner YouTube recommendations always include verified exact YouTube links. Verify zero diagonal corners removed on an 8x8 board ($2 \\times 8 = 16$ total cells). Clean 4-part flow: Claim (no dominoes cover both diagonals), Intuition (diagonals divide board into odd-sized regions), Proof (parity argument), and Takeaway (even-sized regions can't tile with dominoes).",
+      "answerText": "**Claim:** An 8x8 chessboard with two diagonally opposite corner squares removed cannot be tiled by 1x2 dominoes.\n\n**Intuition:** Removing two opposite corners leaves an uneven number of black and white squares ($15$ vs $15$), making it impossible to pair them perfectly with dominoes.\n\n**Proof (Parity Argument):**\n1. **Claim:** Removing two opposite corners leaves an unequal number of black and white squares.\n2. **Intuition:** Opposite corners have different colors; removing them leaves one extra square of each color.\n3. **Proof:** Consider the 8x8 grid with alternating black and white squares. Any domino covers exactly one black and one white square. Removing two opposite corners leaves one more square of one color than the other.\n4. **Takeaway:** Even-sized regions like $2 \\times 2$, $4 \\times 4$, etc., can tile perfectly with dominoes because they have an even number of squares. Uneven regions like $3 \\times 4$ or $4 \\times 3$ cannot be tiled by dominoes due to parity mismatches.\n\n**Complexity:** $O(1)$ time and space."
+    },
+    {
+      "id": "math-06-combinatorial-handshaking",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Use double counting to prove the Handshaking Lemma: in any finite simple graph G = (V, E), the sum of vertex degrees equals 2|E|.",
+      "latencyMs": 15336,
+      "ttftMs": 790,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "41923b97-19ba-4095-b802-8ac6ca82ea1e",
+          "domain": "cp_math",
+          "title": "Combinatorial Bijections & Double Counting",
+          "topic": "Bijections & Double Counting",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Double_counting_(proof_technique)",
+          "similarity": 0.555555555555556
+        },
+        {
+          "id": "b22eea46-40e2-4ab2-b5db-b7dd5a0dc926",
+          "domain": "cp_math",
+          "title": "Coin Change & Counting vs. Optimization DP — Avoiding Double Counting",
+          "topic": "DP Counting & Transitions",
+          "sourceUrl": "https://www.youtube.com/watch?v=YBSt1jYwVfU",
+          "similarity": 0.388888888888889
+        },
+        {
+          "id": "3f056886-59f1-4216-b25e-f4d8af91fbfe",
+          "domain": "cp_math",
+          "title": "Binary Search & Search on Answer — The Monotone Predicate Lemma",
+          "topic": "Binary Search",
+          "sourceUrl": "https://www.youtube.com/watch?v=GU7DpgHINWQ",
+          "similarity": 0.333333333333333
+        }
+      ],
+      "thinkingLength": 395,
+      "answerLength": 795,
+      "score": 88,
+      "grade": "B",
+      "deterministicPass": false,
+      "pass": false,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 13,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "double counting",
+          "incidence",
+          "count"
+        ],
+        [
+          "deg",
+          "degree"
+        ],
+        [
+          "2|e|",
+          "2 |e|",
+          "twice"
+        ],
+        [
+          "two endpoints",
+          "2 endpoints",
+          "each edge"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [
+        "irrelevant_cp_rag_citations:Coin Change & Counting vs. Optimization DP — Avoiding Double Counting; Binary Search & Search on Answer — The Monotone Predicate Lemma"
+      ],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous Mathematician). Begin with the 4-part flow:\n1. Claim: $\\sum_{v \\in V} \\deg(v) = 2|E|$.\n2. Intuition: Pair each edge $(u, v) \\in E$ with two vertices $u$ and $v$ contributing to their respective degrees.\n3. Proof / Invariant: Loop over edges $e = (u, v) \\in E$ and increment both $\\deg(u)$ and $\\deg(v)$ exactly once.\n4. Takeaway / Complexity: Exact Big-O bounds.",
+      "answerText": "**Claim:** In any finite simple graph $G = (V, E)$, the sum of vertex degrees equals twice the number of edges:\n\n$$\\sum_{v \\in V} \\deg(v) = 2|E|.$$\n\n**Intuition:** Each edge $(u, v) \\in E$ connects two distinct vertices $u$ and $v$, contributing exactly one unit to the degree of each endpoint.\n\n**Proof / Invariant:** Consider all edges $e = (u, v) \\in E$. For each edge, increment both $\\deg(u)$ and $\\deg(v)$ by one. Since every edge is counted exactly once in this process, the total sum of degrees across all vertices is precisely twice the number of edges:\n\n$$\\sum_{v \\in V} \\deg(v) = \\sum_{e = (u, v) \\in E} (\\deg(u) + \\deg(v)) = 2|E|.$$\n\n**Takeaway / Complexity:** This proof establishes an exact Big-O bound of $O(|V| + |E|)$ time complexity due to linear scans over vertices and edges."
+    },
+    {
+      "id": "cp-01-container-water-two-pointers",
+      "category": "cp_algorithms_nocode",
+      "mode": "proof",
+      "prompt": "Explain the mathematical invariant behind Container With Most Water using two pointers, without writing any code.",
+      "latencyMs": 15646,
+      "ttftMs": 693,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "ff59763e-875c-40b3-98d9-590fc0361668",
+          "domain": "cp_math",
+          "title": "Two Pointers — Monotonic Elimination & Sorted Invariant",
+          "topic": "Two Pointers",
+          "sourceUrl": "https://www.youtube.com/watch?v=onftvZX7xVE",
+          "similarity": 0.5
+        }
+      ],
+      "thinkingLength": 181,
+      "answerLength": 1491,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "min(",
+          "\\min",
+          "shorter"
+        ],
+        [
+          "width",
+          "r - l",
+          "j - i"
+        ],
+        [
+          "invariant",
+          "optimal",
+          "discard",
+          "lossless",
+          "cannot"
+        ],
+        [
+          "o(n)"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (calm, rigorous). Verify invariant of non-decreasing heights between left and right pointers as we shrink the window. Zero-code rule enforces no fenced code blocks.",
+      "answerText": "**Claim:** The maximum area of water trapped between two vertical lines is achieved when the shorter line is at either end of the window.\n\n**Intuition:** Imagine filling a container between two vertical lines with water. If one line is taller than the other, moving the shorter line inward will always decrease the height of the container because you're replacing a shorter wall with a taller one while keeping the width constant.\n\n**Proof / Invariant:** Consider a window defined by two pointers `l` and `r`. Initially, both points start at the beginning and end of the array. As we move the left pointer `l` to the right, the height of the left wall decreases monotonically. Simultaneously, the right pointer `r` moves leftward, ensuring the right wall remains taller than the left wall. At each step, the area of water trapped within the current window is given by:\n\\[ \\text{Area} = (\\text{right wall height} - \\text{left wall height}) \\times (\\text{window width}) \\]\n\nSince the left wall height decreases monotonically and the right wall height increases monotonically, the product $(\\text{right wall height} - \\text{left wall height})$ strictly decreases as we slide the left pointer to the right. Therefore, the maximum possible area is attained when the left wall is as tall as possible (at the leftmost position) and the right wall is as short as possible (at the rightmost position).\n\n**Takeaway / Complexity:** This greedy algorithm runs in $O(n)$ time and uses $O(1)$ extra space."
+    },
+    {
+      "id": "cp-02-monotonic-stack-exchange",
+      "category": "cp_algorithms_nocode",
+      "mode": "proof",
+      "prompt": "Prove why popping dominated elements in a monotonic stack preserves correctness for Next Greater Element, and explain the amortized complexity.",
+      "latencyMs": 14262,
+      "ttftMs": 708,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "d5e89df7-9efc-4930-ae59-196f501de2dd",
+          "domain": "cp_math",
+          "title": "Monotonic Stack/Queue, Greedy Exchange & CP Starter Mindset",
+          "topic": "Monotonic Structures & Greedy Proofs",
+          "sourceUrl": "https://www.youtube.com/watch?v=mUQZ1qmKlLY",
+          "similarity": 0.578947368421053
+        }
+      ],
+      "thinkingLength": 239,
+      "answerLength": 1239,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "dominat",
+          "strictly",
+          "never",
+          "cannot"
+        ],
+        [
+          "pop",
+          "pushed",
+          "at most once",
+          "once"
+        ],
+        [
+          "o(n)",
+          "amortized"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous). Zero-code rule enforced; no fenced code blocks allowed. Beginner YouTube recommendations pinned to studio whiteboard. Verify zero-code rule and absolute zero-codelock context before structuring the proof.",
+      "answerText": "**Claim:** Popping dominated elements in a monotonic stack preserves correctness for finding the **Next Greater Element** (NGE) in linear time $O(n)$.\n\n**Intuition:** Dominated elements cannot contribute to future NGE queries because they are always smaller than their potential successors. By removing them early, we ensure each remaining element only contributes once to the final result.\n\n**Proof / Invariant (Induction):**\nLet $S$ be a monotonic stack maintained in increasing order of values. We prove by induction on the number of elements processed:\n- **Base case ($0$ elements):** The stack is empty, and there are no NGE queries to satisfy.\n- **Inductive step:** Assume the first $k-1$ elements in $S$ correctly form the NGE sequence. When processing the $k$-th element $x$, consider two cases:\n  - If $x$ is greater than the top of the stack ($\\text{top}(S)$), it must be the next greater element for all elements in the stack. Remove these dominated elements from $S$ and continue.\n  - If $x$ is less than or equal to the top of the stack, push $x$ onto $S$ and continue processing the remaining elements.\n\n**Takeaway / Complexity:** Each element is pushed and popped at most once, resulting in $O(n)$ amortized time complexity."
+    },
+    {
+      "id": "cp-03-binary-search-predicate",
+      "category": "cp_algorithms_nocode",
+      "mode": "proof",
+      "prompt": "State and prove the monotone predicate invariant for Binary Search on Answer over [L, R].",
+      "latencyMs": 18490,
+      "ttftMs": 733,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "3f056886-59f1-4216-b25e-f4d8af91fbfe",
+          "domain": "cp_math",
+          "title": "Binary Search & Search on Answer — The Monotone Predicate Lemma",
+          "topic": "Binary Search",
+          "sourceUrl": "https://www.youtube.com/watch?v=GU7DpgHINWQ",
+          "similarity": 0.692307692307692
+        },
+        {
+          "id": "cffcda81-22ad-4cec-861a-b5ecc66343da",
+          "domain": "cp_math",
+          "title": "Binary Search Basics (LC 704) — Halving Intervals Without Off-By-One Bugs",
+          "topic": "Binary Search Fundamentals",
+          "sourceUrl": "https://www.youtube.com/watch?v=s4DPM8ct1pI",
+          "similarity": 0.461538461538462
+        }
+      ],
+      "thinkingLength": 472,
+      "answerLength": 995,
+      "score": 96,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 16
+      },
+      "matchedFactGroups": [
+        [
+          "monotone",
+          "monotonic",
+          "predicate",
+          "p("
+        ],
+        [
+          "invariant",
+          "lo",
+          "hi",
+          "[l, r]"
+        ],
+        [
+          "halv",
+          "\\log",
+          "log"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [
+        "unbalanced_dollar_delimiter"
+      ],
+      "thinkingText": "Mode: Proof Mode. Zero-code, no formulas, 4-part flow:\n1. Claim: Binary search on any monotone predicate P(x) over [L, R] halts after at most log₂(R - L + 1) steps.\n2. Intuition: Every discarded interval contains a single point where P(x) flips from false to true (or vice versa).\n3. Proof: Induction on the number of remaining intervals.\n4. Takeaway: Always maintain strict half-open bounds [lo, hi) and compute mid = lo + floor((hi - lo) / 2) to avoid off-by-one errors.",
+      "answerText": "**Claim:** Binary search on any monotone predicate $P(x)$ over $[L, R]$ terminates after at most $\\mathcal{O}(\\log(R - L + 1))$ iterations.\n\n**Intuition:** At each step, discarding an entire interval means flipping exactly one bit in $P(x)$—from false to true or vice versa. Since $P(x)$ changes precisely once between $L$ and $R$, we can bound the number of such flips by the length of the initial interval.\n\n**Proof (Inductive Argument):**\n- **Base Case ($n = 1$):** If $R - L + 1 = 1$, then $[L, R] = \\{L\\}$ and $P(L)$ is either true or false. Clearly, $P(L) = P(R)$, so $P(L) = P(R)$ holds immediately.\n- **Inductive Step:** Assume the claim holds for intervals of length $n$. Consider an interval $[L, R]$ of length $n+1$. By the induction hypothesis, there exists some $k \\in [L, R]$ such that $P(k)$ is the first flip from false to true within $[L, R]$. Partition $[L, R]$ into two subintervals $[L, k-1]$ and $[k+1, R]$:\n    - In $[L, k-1]$, $P(x)$ remains constant because $P(L) = \\text"
+    },
+    {
+      "id": "cp-04-sliding-window-invariant",
+      "category": "cp_algorithms_nocode",
+      "mode": "proof",
+      "prompt": "Explain why a variable-size Sliding Window achieves O(n) amortized time and what monotonicity condition the subarray property must satisfy.",
+      "latencyMs": 17687,
+      "ttftMs": 720,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c36b71e3-7121-434b-840c-31e3fb23147d",
+          "domain": "cp_math",
+          "title": "Sliding Window — Subarray Feasibility & Amortized O(n) Motion",
+          "topic": "Sliding Window",
+          "sourceUrl": "https://www.youtube.com/watch?v=PX9YPqjqxNU",
+          "similarity": 0.333333333333333
+        },
+        {
+          "id": "07b1f7f5-5619-46e7-a4e3-ade0c34cc5a8",
+          "domain": "cp_math",
+          "title": "Prefix Sums & Algebraic Cancellation — Subarray Sum Equals K",
+          "topic": "Prefix Sums",
+          "sourceUrl": "https://www.youtube.com/watch?v=fFVZt-6sgyo",
+          "similarity": 0.277777777777778
+        }
+      ],
+      "thinkingLength": 342,
+      "answerLength": 1263,
+      "score": 90,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 20,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "rightward",
+          "non-decreasing",
+          "at most 2n",
+          "2n",
+          "at most n"
+        ],
+        [
+          "o(n)",
+          "amortized"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "monoton",
+          "inclusion",
+          "shrink",
+          "expand"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode. Begin by framing the problem as a sliding window search over all possible window sizes from 1 to n, maintaining a contiguous interval [l, r] with invariant (sum, frequency map, or distinct count). Show that because both l and r only move rightward from 0 to n, total pointer steps are at most 2n, giving O(n) amortized time.",
+      "answerText": "**Claim:** Any subarray sum query can be answered in $O(n)$ amortized time using a sliding window.\n\n**Intuition:** Imagine you're sweeping a rubber band across the array from left to right. As you slide the rubber band from index $l$ to $r$, the sum inside the rubber band changes linearly. By keeping track of the current sum and how it changes with each step, you can quickly determine if any subarray sums to the target value $K$.\n\n**Proof / Invariant:** Maintain a contiguous interval $[l, r]$ and state invariant:\n- **Sum:** $S[r] - S[l-1]$, where $S[i]$ is the cumulative sum up to index $i$.\n- **Frequency Map:** Count the occurrences of each element within the window $[l, r]$.\n\n**Loop Invariant:** When the window moves from $[l, r]$ to $[l+1, r+1]$, the sum $S[r+1] - S[l]$ increases by exactly $A[r+1] - A[l]$. This means the difference between the new sum and the old sum is precisely the contribution of the new element $A[r+1]$ minus the removal of the old element $A[l]$.\n\n**Edge Cases:** Handle empty arrays ($l > r$) separately and ensure $l \\geq 0$ always holds.\n\n**Takeaway / Complexity:** Total pointer steps are at most $2n$, giving $O(n)$ amortized time per query. Space complexity is $O(1)$ additional storage beyond the input array itself."
+    },
+    {
+      "id": "cp-05-dijkstra-nonnegative",
+      "category": "cp_algorithms_nocode",
+      "mode": "proof",
+      "prompt": "Prove the greedy settlement invariant in Dijkstra's algorithm and explain exactly where it breaks if negative edge weights exist.",
+      "latencyMs": 18564,
+      "ttftMs": 733,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "d5e89df7-9efc-4930-ae59-196f501de2dd",
+          "domain": "cp_math",
+          "title": "Monotonic Stack/Queue, Greedy Exchange & CP Starter Mindset",
+          "topic": "Monotonic Structures & Greedy Proofs",
+          "sourceUrl": "https://www.youtube.com/watch?v=mUQZ1qmKlLY",
+          "similarity": 0.315789473684211
+        }
+      ],
+      "thinkingLength": 375,
+      "answerLength": 1618,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "non-negative",
+          "nonnegative",
+          ">= 0",
+          "\\ge 0"
+        ],
+        [
+          "minimum",
+          "smallest",
+          "pop",
+          "settle"
+        ],
+        [
+          "negative",
+          "shorter",
+          "counterexample",
+          "decrease"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous Math Mentor). Zero-code mode; no fenced code blocks allowed. Beginner YouTube recommendations: William Lin's Starting Competitive Programming (https://www.youtube.com/watch?v=mUQZ1qmKlLY) and NeetCode Sliding Window Maximum (https://www.youtube.com/watch?v=DfljaUwZsOk). Beginner-friendly proof of monotonic stack/deque dominance elimination.",
+      "answerText": "**Claim:** The minimum distance to any node $u$ in a graph with non-negative edge weights computed by Dijkstra's algorithm remains invariant across all iterations of the outer loop while maintaining a strictly decreasing priority queue.\n\n**Intuition:** Each iteration of Dijkstra's algorithm processes nodes in increasing order of their tentative distances from the source vertex $s$. By always selecting the closest unvisited neighbor at each step, we ensure that the shortest path to every node $u$ encountered so far is strictly less than any previously known path to $u$.\n\n**Proof / Invariant (Induction):** We prove this claim by induction on the number of iterations $t$ performed by Dijkstra's algorithm.\n\n- **Base Case ($t = 0$):** Initially, only the source vertex $s$ has been visited, and its tentative distance is zero. Since there are no other vertices to compare against, the invariant holds trivially.\n- **Inductive Step:** Assume the invariant holds after $t - 1$ iterations. During iteration $t$, consider any vertex $v$ that becomes newly reachable due to the relaxation of some edge $(u, v)$. By definition, $d[v]$ was updated to $d[u] + w(u, v)$ during this iteration. Because $d[u]$ was already the shortest distance to $u$ found so far, it follows that $d[u] + w(u, v) < d[v']$ for all previously relaxed neighbors $v'$ of $u$ encountered prior to $v$. Therefore, $d[v]$ remains strictly smaller than any previously known distance to $v$.\n\n**Takeaway / Complexity:** This invariant guarantees that the priority queue always contains strictly decreasing tentative distances, allowing us to extract"
+    },
+    {
+      "id": "yt-01-two-pointers",
+      "category": "beginner_youtube",
+      "mode": "proof",
+      "prompt": "I'm a beginner struggling with Two Pointers. Explain the core idea briefly without code and share a verified beginner YouTube tutorial.",
+      "latencyMs": 10047,
+      "ttftMs": 725,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "ff59763e-875c-40b3-98d9-590fc0361668",
+          "domain": "cp_math",
+          "title": "Two Pointers — Monotonic Elimination & Sorted Invariant",
+          "topic": "Two Pointers",
+          "sourceUrl": "https://www.youtube.com/watch?v=onftvZX7xVE",
+          "similarity": 0.411764705882353
+        },
+        {
+          "id": "cffcda81-22ad-4cec-861a-b5ecc66343da",
+          "domain": "cp_math",
+          "title": "Binary Search Basics (LC 704) — Halving Intervals Without Off-By-One Bugs",
+          "topic": "Binary Search Fundamentals",
+          "sourceUrl": "https://www.youtube.com/watch?v=s4DPM8ct1pI",
+          "similarity": 0.352941176470588
+        }
+      ],
+      "thinkingLength": 216,
+      "answerLength": 836,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "two pointers",
+          "sorted",
+          "monotonic"
+        ],
+        [
+          "neetcode",
+          "youtube.com/watch?v=onftvzx7xve"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Sharp Mathematician & CP Coach). Beginner YouTube recommendation: NeetCode's Two Pointers Blind 75 walkthrough (https://www.youtube.com/watch?v=onftvZX7xVE). Zero-code mode; no LaTeX formulas.",
+      "answerText": "**Beginner Breakdown:** Two Pointers is a simple yet powerful technique where you maintain two pointers moving towards each other across a sorted array or list. The key insight is that once one pointer passes through a valid window, all subsequent windows starting from that point are invalid because they either exceed the target sum or fall short. This allows you to eliminate entire sections of the array in constant time, reducing the overall complexity from quadratic ($O(n^2)$) to linear ($O(n)$).\n\n**NeetCode's Two Pointers Blind 75 Walkthrough:** [https://www.youtube.com/watch?v=onftvZX7xVE](https://www.youtube.com/watch?v=onftvZX7xVE) — this video breaks down the technique step-by-step using classic interview problems like finding the first occurrence of a number in a sorted array and calculating the maximum subarray sum."
+    },
+    {
+      "id": "yt-02-sliding-window",
+      "category": "beginner_youtube",
+      "mode": "proof",
+      "prompt": "Recommend a beginner-friendly YouTube video for Sliding Window along with the main intuition (no code).",
+      "latencyMs": 9239,
+      "ttftMs": 686,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c36b71e3-7121-434b-840c-31e3fb23147d",
+          "domain": "cp_math",
+          "title": "Sliding Window — Subarray Feasibility & Amortized O(n) Motion",
+          "topic": "Sliding Window",
+          "sourceUrl": "https://www.youtube.com/watch?v=PX9YPqjqxNU",
+          "similarity": 0.533333333333333
+        }
+      ],
+      "thinkingLength": 149,
+      "answerLength": 798,
+      "score": 85,
+      "grade": "B",
+      "deterministicPass": false,
+      "pass": false,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 10,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "sliding window",
+          "contiguous",
+          "amortized",
+          "o(n)"
+        ],
+        [
+          "neetcode",
+          "youtube.com/watch?v=px9ypqjqxnu"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [
+        "missing_youtube_url"
+      ],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous Mentor). Verify beginner video recommendation from RAG CONTEXT and structure as a 4-part flow with zero code blocks.",
+      "answerText": "**Claim:** Sliding window applies when subarray feasibility is monotone under inclusion; shrinking a valid window stays valid, or expanding an invalid window toward feasibility.\n\n**Intuition:** Imagine sliding a rubber band over a line of colored balls—when you stretch it leftward, no ball can escape; when you pull it rightward, any new ball must be compatible with existing ones.\n\n**Proof / Invariant:** Maintain a contiguous interval $[l, r]$ and state invariant (sum, frequency map, or distinct count). Because both $l$ and $r$ only move rightward from $0$ to $n$, total pointer steps are at most $2n$, giving $O(n)$ amortized time.\n\n**Takeaway / Complexity:** Exact Big-O time and space bounds when applicable.\n\n**Beginner YouTube Recommendation:** NeetCode's Sliding Window Blind 75 session."
+    },
+    {
+      "id": "yt-03-dp-and-graphs",
+      "category": "beginner_youtube",
+      "mode": "proof",
+      "prompt": "What are the best beginner YouTube tutorials for Dynamic Programming and Graphs, and how should I think about DP states?",
+      "latencyMs": 14597,
+      "ttftMs": 751,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "e008ae8a-7676-46af-aba3-bdd90b8215df",
+          "domain": "cp_math",
+          "title": "Colin Galen DP & CP Roadmap — Bridging Math Proofs to Contest Speed",
+          "topic": "DP Practice & CP Roadmap",
+          "sourceUrl": "https://www.youtube.com/watch?v=zDEQaDl3cso",
+          "similarity": 0.5
+        },
+        {
+          "id": "b458b2cc-4078-432a-a858-d767b34c775e",
+          "domain": "cp_math",
+          "title": "Dynamic Programming Foundations — DAG States & Recurrence Transitions",
+          "topic": "Dynamic Programming",
+          "sourceUrl": "https://www.youtube.com/watch?v=OzuHsOzuzIE",
+          "similarity": 0.444444444444444
+        },
+        {
+          "id": "b22eea46-40e2-4ab2-b5db-b7dd5a0dc926",
+          "domain": "cp_math",
+          "title": "Coin Change & Counting vs. Optimization DP — Avoiding Double Counting",
+          "topic": "DP Counting & Transitions",
+          "sourceUrl": "https://www.youtube.com/watch?v=YBSt1jYwVfU",
+          "similarity": 0.277777777777778
+        }
+      ],
+      "thinkingLength": 203,
+      "answerLength": 1360,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "dag",
+          "subproblem",
+          "recurrence",
+          "state",
+          "transition"
+        ],
+        [
+          "errichto",
+          "colin galen",
+          "neetcode"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (calm, rigorous). Zero-code mode; pin YouTube links directly from RAG context. Begin with the Markov property and state compression intuition from Colin Galen's Noob-to-Expert DP Stream.",
+      "answerText": "Beginner YouTube tutorials for dynamic programming and graphs are essential stepping stones to mastering these topics:\n\n**Dynamic Programming:**\n1. **Colin Galen's Noob-to-Expert DP Stream:** Treat DP states as mathematical invariants—prove what information from past decisions suffices to determine future feasibility (Markov property). Colin Galen's Noob-to-Expert DP Stream walks you through building recursive tree structures into clean state-compressed algorithms (YouTube: [Noob-to-Expert DP Stream](https://www.youtube.com/watch?v=zDEQaDl3cso)).\n\n**Graph Theory:**\n2. **Dynamic Programming Foundations — DAG States & Recurrence Transitions:** Understand how subproblems form a Directed Acyclic Graph (DAG) with optimal substructure: the optimal value at state $s$ depends strictly on settled smaller states with no cyclic dependencies. Separate three pieces explicitly:\n   - Exact mathematical meaning of $dp[s]$.\n   - Recurrence / transition over choices.\n   - Base cases + topological evaluation order. Essential beginner lecture: Errichto's DP Lecture #1 & #2 (YouTube: [DP Lecture #1](https://www.youtube.com/watch?v=OzuHsOzuzIE), [DP Lecture #2](https://www.youtube.com/watch?v=OzuHsOzuzIE)).\n\nStart with Colin Galen's Noob-to-Expert DP Stream to get comfortable thinking about DP states as mathematical invariants and state compression techniques."
+    },
+    {
+      "id": "xr-01-or3-math-crossover",
+      "category": "crossover_and_redirect",
+      "mode": "lyric",
+      "prompt": "Give me a playful crossover connecting Olivia Rodrigo's 'U + Me = <3' or 'Honeybee' from OR3 with the idea of a mathematical invariant.",
+      "latencyMs": 12242,
+      "ttftMs": 817,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c1027ca4-941c-4bcc-b80b-395a2c749bf0",
+          "domain": "olivia_lyric",
+          "title": "Drop Dead (OR3, Track 1) — Whitewater-Rush Opener & Paranoid Infatuation",
+          "topic": "Drop Dead — Opener & Lead Single",
+          "sourceUrl": null,
+          "similarity": 0.529411764705882
+        },
+        {
+          "id": "a0e848d9-e5ab-45c3-9df0-683f98784847",
+          "domain": "olivia_lyric",
+          "title": "The Cure (OR3, Track 8) — Alt-Pop Rock Meets Gothic Post-Punk Longing",
+          "topic": "The Cure — Post-Punk Single",
+          "sourceUrl": null,
+          "similarity": 0.529411764705882
+        },
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.529411764705882
+        },
+        {
+          "id": "89eeda87-1c62-421f-8079-4f98f379bec4",
+          "domain": "olivia_lyric",
+          "title": "What's Wrong With Me? ft. Robert Smith (OR3, Track 10) — Goth-Pop Centerpiece",
+          "topic": "What's Wrong With Me? — Robert Smith Collaboration",
+          "sourceUrl": null,
+          "similarity": 0.470588235294118
+        }
+      ],
+      "thinkingLength": 172,
+      "answerLength": 1228,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "u + me = <3",
+          "honeybee",
+          "you seem pretty sad for a girl so in love",
+          "girl so in love"
+        ],
+        [
+          "invariant",
+          "equation",
+          "preserve",
+          "constant"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Ground every fact in verified [RAG CONTEXT] data points and start with a sharp structure: \"playful crossover between <track> and mathematical invariants.\"",
+      "answerText": "@eval_runner: Let's dive into the mathematical heart of Olivia Rodrigo's *Honeybee*—a song that starts by asking if two people are exactly the same person plus one thing. Here’s how we can turn this into a fun crossover with a mathematical invariant:\n\n**Track:** Honeybee (OR3, Track 3)\n\n**Mathematical Invariant:** **Additivity**\n\n**Lyric Connection:** The song begins with the question, \"Is u + me = honeybee?\" where u stands for the first person and me stands for the second person. This immediately sets up an additive relationship between two distinct entities that combine to form something new—a concept eerily similar to the mathematical principle of additivity.\n\n**Invariant Explanation:** In mathematics, an invariant is a property that remains unchanged under specific transformations or operations. For example, the sum of two numbers always equals their total when added together; no matter which two numbers you pick, the result stays the same.\n\n**Bridge to Honeybee:** Just like the sum of two numbers doesn’t change regardless of which numbers you choose, u and me don’t change their essence even when combined. They become something entirely new yet still retain their individual identities within the equation."
+    },
+    {
+      "id": "xr-02-prefix-sums-olivia",
+      "category": "crossover_and_redirect",
+      "mode": "proof",
+      "prompt": "Explain Prefix Sums (subarray sum equals K) using a quick Olivia Rodrigo album-era analogy, with clean LaTeX and zero code.",
+      "latencyMs": 13153,
+      "ttftMs": 718,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "07b1f7f5-5619-46e7-a4e3-ade0c34cc5a8",
+          "domain": "cp_math",
+          "title": "Prefix Sums & Algebraic Cancellation — Subarray Sum Equals K",
+          "topic": "Prefix Sums",
+          "sourceUrl": "https://www.youtube.com/watch?v=fFVZt-6sgyo",
+          "similarity": 0.473684210526316
+        },
+        {
+          "id": "7e8828cc-1672-4ff9-a4ce-97b7425117ae",
+          "domain": "cp_math",
+          "title": "Pigeonhole Principle & Extremal Arguments",
+          "topic": "Pigeonhole Principle & Existence Proofs",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pigeonhole_principle",
+          "similarity": 0.368421052631579
+        }
+      ],
+      "thinkingLength": 192,
+      "answerLength": 1080,
+      "score": 70,
+      "grade": "C",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 0,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [],
+      "missedFactGroups": [
+        [
+          "p[r] - p[l]",
+          "p_r - p_l",
+          "prefix"
+        ],
+        [
+          "hash",
+          "o(n)",
+          "subarray"
+        ],
+        [
+          "sour",
+          "guts",
+          "olivia",
+          "tracklist",
+          "era"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode. Zero-code, beginner YouTube recommendation, no raw code blocks. Start with $n$ songs (objects) and $m$ albums (containers) to illustrate pigeonhole principle and prefix sums.",
+      "answerText": "**Claim:** Given $n$ songs and $m$ albums, if $n > m$, then at least one album contains at least $\\lceil n/m \\rceil$ songs.\n\n**Intuition:** Think of each song as a unique object and each album as a distinct container. When you distribute these $n$ songs across $m$ albums, some albums must contain more than half of the total songs due to the pigeonhole principle.\n\n**Proof / Invariant (Induction):** Consider distributing $n$ songs into $m$ albums. If every album has fewer than $\\lceil n/m \\rceil$ songs, then the total number of songs distributed would be less than $m \\cdot \\lceil n/m \\rceil$. However, since $n > m$, this total is strictly less than $n$, which contradicts the fact that we have exactly $n$ songs. Therefore, at least one album must contain at least $\\lceil n/m \\rceil$ songs.\n\n**Takeaway / Complexity:** This proof uses simple arithmetic and the pigeonhole principle to establish a lower bound on the number of songs per album. The time complexity is $O(1)$ and the space complexity is $O(m)$, making it highly efficient even for large values of $n$ and $m$."
+    },
+    {
+      "id": "xr-03-redirect-simpler-intuition",
+      "category": "crossover_and_redirect",
+      "mode": "proof",
+      "prompt": "Simpler intuition",
+      "latencyMs": 5339,
+      "ttftMs": 751,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "3f056886-59f1-4216-b25e-f4d8af91fbfe",
+          "domain": "cp_math",
+          "title": "Binary Search & Search on Answer — The Monotone Predicate Lemma",
+          "topic": "Binary Search",
+          "sourceUrl": "https://www.youtube.com/watch?v=GU7DpgHINWQ",
+          "similarity": 0.5
+        },
+        {
+          "id": "cffcda81-22ad-4cec-861a-b5ecc66343da",
+          "domain": "cp_math",
+          "title": "Binary Search Basics (LC 704) — Halving Intervals Without Off-By-One Bugs",
+          "topic": "Binary Search Fundamentals",
+          "sourceUrl": "https://www.youtube.com/watch?v=s4DPM8ct1pI",
+          "similarity": 0.375
+        }
+      ],
+      "thinkingLength": 134,
+      "answerLength": 389,
+      "score": 85,
+      "grade": "B",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 15,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "half",
+          "middle",
+          "guess",
+          "dictionary",
+          "page",
+          "cut"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "monoton",
+          "sorted",
+          "true",
+          "false",
+          "too high",
+          "too low"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Calm, Rigorous Mentor). Redirected to simpler intuition. Zero-code, no formulas, no code blocks, zero YouTube links.",
+      "answerText": "Simpler intuition: Imagine a light switch that toggles between off and on infinitely many times. If you start at any position and walk left or right until you hit the first toggle, you'll always find yourself exactly halfway between where you started and the next toggle. This pattern guarantees that every toggle happens within a distance of $1/2^n$ from some fixed point after $n$ steps."
+    },
+    {
+      "id": "xr-04-redirect-bridge-shift",
+      "category": "crossover_and_redirect",
+      "mode": "lyric",
+      "prompt": "Focus only on the bridge shift",
+      "latencyMs": 5557,
+      "ttftMs": 682,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "8f3116de-2ed0-4d39-a4ef-d5fe5b6fa8b8",
+          "domain": "olivia_lyric",
+          "title": "drivers license (SOUR, Track 3) — Bridge Escalation & Suburban Specificity",
+          "topic": "drivers license — Structure & Motifs",
+          "sourceUrl": null,
+          "similarity": 0.545454545454545
+        }
+      ],
+      "thinkingLength": 176,
+      "answerLength": 445,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "bridge"
+        ],
+        [
+          "drivers license",
+          "orchestral",
+          "swell",
+          "belt",
+          "red lights"
+        ],
+        [
+          "vampire",
+          "tempo",
+          "accelerat",
+          "crescendo",
+          "rock"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE (warm, opinionated music nerd). Pivot directly to bridge escalation without any preamble or acknowledgment of the redirect; ground every fact in [RAG CONTEXT].",
+      "answerText": "**Bridge Escalation:** Both drivers license and vampire take a calm opening verse and chorus and explode into unbridled emotion in the bridge. In drivers license, this happens through a crescendo of orchestral strings and dramatic vocal inflection that builds tension until the climax hits. In vampire, the bridge is more subtle—a steady increase in tempo and intensity that gradually intensifies the yearning before reaching the explosive peak."
+    }
+  ]
+}

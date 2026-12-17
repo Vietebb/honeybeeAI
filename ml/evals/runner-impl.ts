@@ -372,13 +372,16 @@ function analyzeLatex(text: string): {
 } {
   const displayDollarMatches = text.match(/\$\$[\s\S]*?\$\$/g) ?? [];
   const withoutDisplayDollar = text.replace(/\$\$[\s\S]*?\$\$/g, " ");
-  const inlineDollarMatches =
-    withoutDisplayDollar.match(/\$(?!\d+(?:\.\d{2})?\b)([^$\n]+?)\$/g) ?? [];
+  // Standard Pandoc/remark-math inline delimiter rule: no whitespace right after
+  // opening `$` or right before closing `$`, allowing digit-leading math like
+  // `$1 + 2 = \frac{...}$`, `$2|E|$`, and `$0 \le i < n$` while skipping `$30 and $50`.
+  const inlineDollarRe = /(?<!\\)\$(?!\s)(?:[^$\n]*?(?<!\s))?\$(?!\d)/g;
+  const inlineDollarMatches = withoutDisplayDollar.match(inlineDollarRe) ?? [];
   const parenBracketMatches =
     text.match(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g) ?? [];
 
   const stripped = withoutDisplayDollar
-    .replace(/\$(?!\d+(?:\.\d{2})?\b)([^$\n]+?)\$/g, " ")
+    .replace(inlineDollarRe, " ")
     .replace(/\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g, " ")
     .replace(/`[^`\n]+`/g, " ");
 
@@ -390,7 +393,8 @@ function analyzeLatex(text: string): {
   const remainingDollars = (
     withoutDisplayDollar
       .replace(/\\\$/g, "")
-      .replace(/\$(?!\d+(?:\.\d{2})?\b)([^$\n]+?)\$/g, "")
+      .replace(inlineDollarRe, "")
+      .replace(/(?<!\\)\$\d+(?:,\d{3})*(?:\.\d{1,2})?(?=\s|[.,;:!?)]|$)/g, "")
       .match(/\$/g) ?? []
   ).length;
 
