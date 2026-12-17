@@ -34,12 +34,23 @@ vi.mock("@/lib/ai/client", () => ({
   streamHoneybeeCompletion: vi.fn(async (_input, callbacks, signal?: AbortSignal) => {
     callbacks.onThinkToken?.("Checking invariant... ");
     if (signal?.aborted) {
-      throw new DOMException("Aborted", "AbortError");
+      return {
+        thinkingText: "Checking invariant...",
+        answerText: "",
+        aborted: true,
+        wokeGpu: false,
+        model: "honeybee-qwen-3b",
+        finishReason: "abort" as const,
+      };
     }
     callbacks.onAnswerToken?.("Two pointers preserve monotonicity.\n```py\nprint(1)\n```");
     return {
       thinkingText: "Checking invariant...",
       answerText: "Two pointers preserve monotonicity.\n```py\nprint(1)\n```",
+      aborted: false,
+      wokeGpu: false,
+      model: "honeybee-qwen-3b",
+      finishReason: "stop" as const,
     };
   }),
   checkInferenceHealth: vi.fn(async () => ({
@@ -78,6 +89,7 @@ import {
   runRoomTurn,
 } from "@/lib/rooms/runner";
 import * as adminModule from "@/lib/supabase/admin";
+import { streamHoneybeeCompletion } from "@/lib/ai/client";
 import { NextResponse } from "next/server";
 
 describe("SQL Migration Invariants", () => {
@@ -513,5 +525,296 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
     expect(redirectRes.redirectedRunId).toBe("existing-run");
     expect(redirectRes.nextQueueItemId).toBe("q-next");
     expect(roomState.active_run_id).toBeNull();
+  });
+
+  function createStatefulSupabaseMock() {
+    const rooms = [
+      {
+        id: "room-1",
+        slug: "main-stage",
+        title: "Main Stage",
+        mode: "proof" as const,
+        active_driver_id: null as string | null,
+        active_run_id: null as string | null,
+        whiteboard_json: {
+          topic: "Main Stage",
+          invariants: [] as string[],
+          lyricMotifs: [] as string[],
+          rollingSummary: "Ready",
+          citations: [] as unknown[],
+        },
+        is_public: true,
+        created_by: null as string | null,
+        created_at: "2026-12-17T00:00:00Z",
+        updated_at: "2026-12-17T00:00:00Z",
+      },
+    ];
+
+    const queueItems: Array<Record<string, unknown>> = [
+      {
+        id: "q-1",
+        room_id: "room-1",
+        author_id: "u-1",
+        prompt: "Explain two pointers invariant",
+        mode: "proof",
+        source: "web",
+        status: "queued",
+        upvote_count: 3,
+        created_at: "2026-12-17T00:00:00Z",
+      },
+    ];
+
+    const messages: Array<Record<string, unknown>> = [];
+    const users: Array<Record<string, unknown>> = [{ id: "u-1", handle: "olivia_dev" }];
+
+    let msgSeq = 0;
+    let queueSeq = 1;
+
+    const getTable = (table: string): Array<Record<string, unknown>> => {
+      if (table === "hb_rooms") return rooms as unknown as Array<Record<string, unknown>>;
+      if (table === "hb_queue_items") return queueItems;
+      if (table === "hb_messages") return messages;
+      if (table === "hb_users") return users;
+      return [];
+    };
+
+    const matchesFilters = (
+      row: Record<string, unknown>,
+      eqFilters: Record<string, unknown>,
+      isFilters: Record<string, unknown>
+    ) => {
+      for (const [col, val] of Object.entries(eqFilters)) {
+        if (row[col] !== val) return false;
+      }
+      for (const [col, val] of Object.entries(isFilters)) {
+        if (row[col] !== val) return false;
+      }
+      return true;
+    };
+
+    const client = {
+      from: (table: string) => {
+        const eqFilters: Record<string, unknown> = {};
+        const isFilters: Record<string, unknown> = {};
+        let insertPayload: Record<string, unknown> | null = null;
+        let updatePayload: Record<string, unknown> | null = null;
+
+        const execute = (): Array<Record<string, unknown>> => {
+          const rows = getTable(table);
+          if (insertPayload) {
+            const id =
+              table === "hb_messages"
+                ? `msg-${++msgSeq}`
+                : table === "hb_queue_items"
+                  ? `q-${++queueSeq}`
+                  : `row-${rows.length + 1}`;
+            const inserted = { id, ...insertPayload };
+            rows.push(inserted);
+            return [{ ...inserted }];
+          }
+          if (updatePayload) {
+            const updated: Array<Record<string, unknown>> = [];
+            for (const row of rows) {
+              if (matchesFilters(row, eqFilters, isFilters)) {
+                Object.assign(row, updatePayload);
+                updated.push({ ...row });
+              }
+            }
+            return updated;
+          }
+          return rows
+            .filter((row) => matchesFilters(row, eqFilters, isFilters))
+            .map((row) => ({ ...row }));
+        };
+
+        const builder = {
+          select: () => builder,
+          insert: (payload: Record<string, unknown>) => {
+            insertPayload = payload;
+            return builder;
+          },
+          update: (payload: Record<string, unknown>) => {
+            updatePayload = payload;
+            return builder;
+          },
+          eq: (col: string, val: unknown) => {
+            eqFilters[col] = val;
+            return builder;
+          },
+          is: (col: string, val: unknown) => {
+            isFilters[col] = val;
+            return builder;
+          },
+          order: () => builder,
+          limit: () => builder,
+          maybeSingle: async () => {
+            const rows = execute();
+            return { data: rows[0] ?? null, error: null };
+          },
+          single: async () => {
+            const rows = execute();
+            return { data: rows[0] ?? null, error: rows[0] ? null : { message: "Not found" } };
+          },
+          then: (resolve: (v: { data: unknown[]; error: null }) => void) => {
+            const rows = execute();
+            resolve({ data: rows, error: null });
+          },
+        };
+        return builder;
+      },
+    };
+
+    return { client, rooms, queueItems, messages };
+  }
+
+  it("handles mid-stream redirect when streamHoneybeeCompletion resolves aborted without overwriting redirected state or emitting run:done", async () => {
+    const db = createStatefulSupabaseMock();
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    const broadcastCalls: Array<{ slug: string; event: string; payload: Record<string, unknown> }> = [];
+    vi.spyOn(adminModule, "broadcastRoomEvent").mockImplementation(async (slug, event, payload) => {
+      broadcastCalls.push({ slug, event, payload });
+    });
+
+    let signalStreamStarted!: () => void;
+    const streamStarted = new Promise<void>((resolve) => {
+      signalStreamStarted = resolve;
+    });
+
+    vi.mocked(streamHoneybeeCompletion).mockImplementationOnce(
+      async (_input, callbacks, signal?: AbortSignal) => {
+        await callbacks.onThinkToken?.("Sketching sliding window invariant...");
+        await callbacks.onAnswerToken?.("Partial proof.\n```cpp\nint x = 1;\n```");
+        signalStreamStarted();
+
+        await new Promise<void>((resolve) => {
+          if (signal?.aborted) {
+            resolve();
+            return;
+          }
+          signal?.addEventListener("abort", () => resolve(), { once: true });
+        });
+
+        return {
+          thinkingText: "Sketching sliding window invariant...",
+          answerText: "Partial proof.\n```cpp\nint x = 1;\n```",
+          aborted: true,
+          wokeGpu: false,
+          model: "honeybee-qwen-3b",
+          finishReason: "abort",
+        };
+      }
+    );
+
+    const emittedEvents: string[] = [];
+    const turnPromise = runRoomTurn({
+      slug: "main-stage",
+      emit: (event) => emittedEvents.push(event),
+    });
+
+    await streamStarted;
+
+    const redirectRes = await abortActiveRoomRun({
+      slug: "main-stage",
+      userId: "u-1",
+      byHandle: "olivia_dev",
+      steer: "Use a simpler prefix-sum analogy",
+    });
+
+    const turnResult = await turnPromise;
+
+    expect(turnResult.redirected).toBe(true);
+    expect(redirectRes.redirectedRunId).toBe(turnResult.runId);
+    expect(turnResult.answerText).not.toContain("```");
+    expect(turnResult.answerText).toContain("[code omitted");
+
+    const assistantRow = db.messages.find((m) => m.id === turnResult.messageId);
+    expect(assistantRow?.status).toBe("redirected");
+    expect(assistantRow?.thinking_text).toBe("Sketching sliding window invariant...");
+    expect(String(assistantRow?.answer_text ?? "")).not.toContain("```");
+
+    const originalQueueRow = db.queueItems.find((q) => q.id === "q-1");
+    expect(originalQueueRow?.status).toBe("redirected");
+
+    const steeredQueueRow = db.queueItems.find((q) => q.id === redirectRes.nextQueueItemId);
+    expect(steeredQueueRow?.status).toBe("queued");
+
+    expect(db.rooms[0].active_run_id).toBeNull();
+    expect(getActiveRunsMap().size).toBe(0);
+
+    expect(emittedEvents).not.toContain("run:done");
+    expect(broadcastCalls.some((c) => c.event === "run:done")).toBe(false);
+    expect(
+      broadcastCalls.some((c) => c.event === "queue:updated" && c.payload.reason === "run_done")
+    ).toBe(false);
+    expect(broadcastCalls.some((c) => c.event === "run:redirected")).toBe(true);
+  });
+
+  it("cleans up non-redirect client abort without marking truncated output completed or emitting run:done", async () => {
+    const db = createStatefulSupabaseMock();
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    const broadcastCalls: Array<{ slug: string; event: string; payload: Record<string, unknown> }> = [];
+    vi.spyOn(adminModule, "broadcastRoomEvent").mockImplementation(async (slug, event, payload) => {
+      broadcastCalls.push({ slug, event, payload });
+    });
+
+    let signalStreamStarted!: () => void;
+    const streamStarted = new Promise<void>((resolve) => {
+      signalStreamStarted = resolve;
+    });
+
+    vi.mocked(streamHoneybeeCompletion).mockImplementationOnce(
+      async (_input, callbacks, signal?: AbortSignal) => {
+        await callbacks.onThinkToken?.("Starting proof...");
+        await callbacks.onAnswerToken?.("Truncated partial answer");
+        signalStreamStarted();
+
+        await new Promise<void>((resolve) => {
+          if (signal?.aborted) {
+            resolve();
+            return;
+          }
+          signal?.addEventListener("abort", () => resolve(), { once: true });
+        });
+
+        return {
+          thinkingText: "Starting proof...",
+          answerText: "Truncated partial answer",
+          aborted: true,
+          wokeGpu: false,
+          model: "honeybee-qwen-3b",
+          finishReason: "abort",
+        };
+      }
+    );
+
+    const externalAbort = new AbortController();
+    const emittedEvents: string[] = [];
+    const turnPromise = runRoomTurn({
+      slug: "main-stage",
+      emit: (event) => emittedEvents.push(event),
+      externalSignal: externalAbort.signal,
+    });
+
+    await streamStarted;
+    externalAbort.abort("client_disconnect");
+
+    const turnResult = await turnPromise;
+
+    expect(turnResult.redirected).toBe(false);
+    const assistantRow = db.messages.find((m) => m.id === turnResult.messageId);
+    expect(assistantRow?.status).toBe("error");
+    const queueRow = db.queueItems.find((q) => q.id === "q-1");
+    expect(queueRow?.status).toBe("failed");
+    expect(db.rooms[0].active_run_id).toBeNull();
+    expect(getActiveRunsMap().size).toBe(0);
+
+    expect(emittedEvents).not.toContain("run:done");
+    expect(emittedEvents).toContain("run:error");
+    expect(broadcastCalls.some((c) => c.event === "run:done")).toBe(false);
+    expect(broadcastCalls.some((c) => c.event === "run:error")).toBe(true);
   });
 });

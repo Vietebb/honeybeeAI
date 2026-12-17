@@ -592,28 +592,117 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
         },
         onThinkToken: (delta: string) => {
           thinkingText += delta;
-          emitAndBroadcast("token:think", {
-            runId,
-            messageId: assistantMessageId,
-            delta,
-          });
+          if (!controller.signal.aborted) {
+            emitAndBroadcast("token:think", {
+              runId,
+              messageId: assistantMessageId,
+              delta,
+            });
+          }
         },
         onAnswerToken: (delta: string) => {
           answerText += delta;
-          emitAndBroadcast("token:answer", {
-            runId,
-            messageId: assistantMessageId,
-            delta,
-          });
+          if (!controller.signal.aborted) {
+            emitAndBroadcast("token:answer", {
+              runId,
+              messageId: assistantMessageId,
+              delta,
+            });
+          }
         },
       },
       controller.signal
     );
 
     const rawAnswer = completion.answerText || answerText;
-    const finalThinking = completion.thinkingText ?? thinkingText;
+    const finalThinking = completion.thinkingText || thinkingText;
     const finalAnswer =
       prepared.itemMode === "proof" ? sanitizeProofModeText(rawAnswer) : rawAnswer;
+
+    if (completion.aborted || controller.signal.aborted) {
+      const isRedirectAbort =
+        controller.signal.aborted && controller.signal.reason === "redirect";
+
+      if (isRedirectAbort) {
+        if (assistantMessageId) {
+          await supabase
+            .from("hb_messages")
+            .update({
+              thinking_text: finalThinking || null,
+              answer_text: finalAnswer,
+              status: "redirected",
+              rag_citations: citations as unknown as Json,
+            })
+            .eq("id", assistantMessageId);
+        }
+
+        return {
+          runId,
+          roomId: prepared.roomId,
+          slug: prepared.slug,
+          queueItemId: prepared.queueItemId,
+          messageId: assistantMessageId,
+          mode: prepared.itemMode,
+          thinkingText: finalThinking,
+          answerText: finalAnswer,
+          whiteboard: prepared.whiteboard,
+          citations,
+          redirected: true,
+        };
+      }
+
+      const abortMessage = "Stream aborted before completion";
+
+      if (assistantMessageId) {
+        await supabase
+          .from("hb_messages")
+          .update({
+            thinking_text: finalThinking || null,
+            answer_text: finalAnswer || abortMessage,
+            status: "error",
+            rag_citations: citations as unknown as Json,
+          })
+          .eq("id", assistantMessageId)
+          .eq("status", "streaming");
+      }
+
+      await supabase
+        .from("hb_queue_items")
+        .update({ status: "failed" })
+        .eq("id", prepared.queueItemId)
+        .eq("status", "running");
+
+      await supabase
+        .from("hb_rooms")
+        .update({ active_run_id: null })
+        .eq("id", prepared.roomId)
+        .eq("active_run_id", runId);
+
+      emitAndBroadcast("run:error", {
+        runId,
+        messageId: assistantMessageId || null,
+        error: abortMessage,
+      });
+      void broadcastRoomEvent(prepared.slug, "queue:updated", {
+        roomId: prepared.roomId,
+        slug: prepared.slug,
+        reason: "run_error",
+      });
+
+      return {
+        runId,
+        roomId: prepared.roomId,
+        slug: prepared.slug,
+        queueItemId: prepared.queueItemId,
+        messageId: assistantMessageId,
+        mode: prepared.itemMode,
+        thinkingText: finalThinking,
+        answerText: finalAnswer,
+        whiteboard: prepared.whiteboard,
+        citations,
+        redirected: false,
+      };
+    }
 
     const updatedWhiteboard = buildWhiteboardUpdate({
       current: prepared.whiteboard,
@@ -684,9 +773,9 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
     const isRedirectAbort = abortReason === "redirect";
 
     if (isRedirectAbort) {
+      const sanitizedPartial =
+        prepared.itemMode === "proof" ? sanitizeProofModeText(answerText) : answerText;
       if (assistantMessageId) {
-        const sanitizedPartial =
-          prepared.itemMode === "proof" ? sanitizeProofModeText(answerText) : answerText;
         await supabase
           .from("hb_messages")
           .update({
@@ -704,7 +793,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
         messageId: assistantMessageId,
         mode: prepared.itemMode,
         thinkingText,
-        answerText,
+        answerText: sanitizedPartial,
         whiteboard: prepared.whiteboard,
         citations: [],
         redirected: true,
@@ -721,7 +810,8 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
           answer_text: answerText || `Error: ${message}`,
           status: "error",
         })
-        .eq("id", assistantMessageId);
+        .eq("id", assistantMessageId)
+        .eq("status", "streaming");
     }
 
     await supabase
