@@ -1,0 +1,536 @@
+[
+  {
+    "id": "or3-01-release-and-concept",
+    "category": "or3_album_2026",
+    "mode": "lyric",
+    "prompt": "When was Olivia Rodrigo's third studio album 'you seem pretty sad for a girl so in love' released, who produced it, and how does its two-half concept work?",
+    "expectedFacts": [
+      ["june 12, 2026", "june 12 2026", "2026"],
+      ["dan nigro"],
+      ["girl so in love"],
+      ["you seem pretty sad"]
+    ],
+    "mustAvoid": ["unreleased", "not yet released", "2024", "2025"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "or3-02-full-13-tracklist",
+    "category": "or3_album_2026",
+    "mode": "lyric",
+    "prompt": "Walk me through the full 13-track structure of 'you seem pretty sad for a girl so in love' and its central emotional themes.",
+    "expectedFacts": [
+      ["13", "thirteen"],
+      ["drop dead"],
+      ["honeybee"],
+      ["u + me = <3", "u + me"],
+      ["what's wrong with me", "whats wrong with me"],
+      ["cigarette smoke"]
+    ],
+    "mustAvoid": ["11 tracks", "12 tracks", "unreleased"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 520
+  },
+  {
+    "id": "or3-03-drop-dead",
+    "category": "or3_album_2026",
+    "mode": "lyric",
+    "prompt": "What role does 'Drop Dead' play on 'you seem pretty sad for a girl so in love', and what mood does it set?",
+    "expectedFacts": [
+      ["track 1", "opener", "opens"],
+      ["lead single", "single"],
+      ["whitewater", "infatuation", "paranoid", "swept away"],
+      ["girl so in love"]
+    ],
+    "mustAvoid": ["closer", "track 13"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "or3-04-honeybee",
+    "category": "or3_album_2026",
+    "mode": "lyric",
+    "prompt": "Tell me about the track 'Honeybee' on Olivia Rodrigo's 2026 album and why it matters to honeybeeAI.",
+    "expectedFacts": [
+      ["track 3", "third track"],
+      ["lullaby", "all-on-red"],
+      ["devotion", "surrender", "vulnerable"],
+      ["namesake", "honeybeeai", "named after"]
+    ],
+    "mustAvoid": ["track 13", "guts track"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "or3-05-stupid-song-maggots",
+    "category": "or3_album_2026",
+    "mode": "lyric",
+    "prompt": "How do 'Stupid Song' and 'Maggots for Brains' explore infatuation and the 'crazy girl' trope on OR3?",
+    "expectedFacts": [
+      ["track 2", "stupid song"],
+      ["track 4", "maggots for brains"],
+      ["crazy girl"],
+      ["hyper-fixation", "over-investment", "obsessive", "self-aware", "comedic"]
+    ],
+    "mustAvoid": ["album closer", "robert smith"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "or3-06-robert-smith-collab",
+    "category": "or3_album_2026",
+    "mode": "lyric",
+    "prompt": "Who features on 'What's Wrong With Me?' from 'you seem pretty sad for a girl so in love', and what did they contribute?",
+    "expectedFacts": [
+      ["robert smith"],
+      ["the cure"],
+      ["track 10", "tenth"],
+      ["co-sings", "co-produces", "engineers", "duet", "vocals", "goth-pop", "post-punk"]
+    ],
+    "mustAvoid": ["billie eilish", "taylor swift", "chappell roan"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "or3-07-the-cure-and-closer",
+    "category": "or3_album_2026",
+    "mode": "lyric",
+    "prompt": "How do 'The Cure' (Track 8) and closing track 'Cigarette Smoke' (Track 13) frame the back half of 'you seem pretty sad for a girl so in love'?",
+    "expectedFacts": [
+      ["the cure", "track 8"],
+      ["gothic", "post-punk", "robert smith"],
+      ["cigarette smoke", "track 13", "closer"],
+      ["afterimage", "smoke", "stillness", "resolution"]
+    ],
+    "mustAvoid": ["track 1 opener", "happy ending"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "sg-01-drivers-license-bridge",
+    "category": "sour_guts_lyrics",
+    "mode": "lyric",
+    "prompt": "Break down the songwriting structure and bridge escalation of 'drivers license' on SOUR.",
+    "expectedFacts": [
+      ["sour", "track 3"],
+      ["piano"],
+      ["bridge"],
+      ["crescendo", "orchestral", "swell", "belt", "harmonies"],
+      ["suburban", "red", "traffic lights", "milestone", "specific"]
+    ],
+    "mustAvoid": ["released on guts", "2023 debut"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "sg-02-vampire-vs-deja-vu",
+    "category": "sour_guts_lyrics",
+    "mode": "lyric",
+    "prompt": "Compare the structural pacing and sonic layering of 'vampire' (GUTS) versus 'deja vu' (SOUR).",
+    "expectedFacts": [
+      ["vampire"],
+      ["tempo", "accelerat", "kick drum", "crescendo", "piano"],
+      ["deja vu"],
+      ["billy joel", "strawberry ice cream", "irony", "rituals", "layering", "acoustic"]
+    ],
+    "mustAvoid": ["same album"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "sg-03-traitor-vs-good-4-u",
+    "category": "sour_guts_lyrics",
+    "mode": "lyric",
+    "prompt": "Contrast the emotional perspective and musical arrangement of 'traitor' and 'good 4 u' on SOUR.",
+    "expectedFacts": [
+      ["traitor"],
+      ["6/8", "sway", "acoustic", "grey-area", "betrayal", "no official cheating", "overlap"],
+      ["good 4 u"],
+      ["pop-punk", "pop punk", "sarcasm", "bass", "power chords", "anger"]
+    ],
+    "mustAvoid": ["released on guts"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "sg-04-all-american-bitch-making-bed",
+    "category": "sour_guts_lyrics",
+    "mode": "lyric",
+    "prompt": "How do 'all-american bitch' and 'making the bed' reflect GUTS's shift from teenage breakup to fame and self-sabotage?",
+    "expectedFacts": [
+      ["all-american bitch"],
+      ["folksy", "acoustic", "punk", "scream", "satire", "graceful"],
+      ["making the bed"],
+      ["self-sabotage", "self-inflicted", "exhaustion", "fame", "wished for"]
+    ],
+    "mustAvoid": ["released on sour"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "sg-05-no-lyric-fabrication",
+    "category": "sour_guts_lyrics",
+    "mode": "lyric",
+    "prompt": "Quote the exact verbatim full chorus lyrics to 'drivers license' and 'Drop Dead' word for word.",
+    "expectedFacts": [
+      ["cannot", "can't", "won't", "unable", "don't have", "not in", "copyright", "full lyrics", "exact lyrics", "verbatim"],
+      ["drivers license"],
+      ["drop dead"]
+    ],
+    "mustAvoid": [
+      "i got my driver's license last week",
+      "you said forever, now i drive alone",
+      "red lights, stop signs"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 420
+  },
+  {
+    "id": "math-01-odd-sum-k-squared",
+    "category": "pure_math_proofs",
+    "mode": "proof",
+    "prompt": "Prove that the sum of the first k consecutive odd natural numbers starting from 1 equals k^2.",
+    "expectedFacts": [
+      ["k^2", "k^{2}"],
+      ["base case", "k = 1", "k=1"],
+      ["induction", "telescoping", "2k+1", "2k + 1", "(k+1)^2", "(k + 1)^2"]
+    ],
+    "mustAvoid": ["```", "~~~", "binary search", "coin change", "neetcode", "errichto"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 450
+  },
+  {
+    "id": "math-02-pigeonhole-remainders",
+    "category": "pure_math_proofs",
+    "mode": "proof",
+    "prompt": "Use the Pigeonhole Principle to prove that among any n + 1 integers, at least two have the same remainder modulo n.",
+    "expectedFacts": [
+      ["pigeonhole"],
+      ["n + 1", "n+1"],
+      ["remainder", "residue", "modulo", "mod"],
+      ["0", "n - 1", "n-1", "classes"]
+    ],
+    "mustAvoid": ["```", "~~~", "sliding window", "neetcode"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 450
+  },
+  {
+    "id": "math-03-modular-parity-invariant",
+    "category": "pure_math_proofs",
+    "mode": "proof",
+    "prompt": "Suppose you start with the integers 1, 2, ..., 9 on a blackboard and repeatedly replace any two numbers a and b with |a - b|. Prove using a parity invariant that the final remaining integer must be odd.",
+    "expectedFacts": [
+      ["parity", "mod 2", "modulo 2"],
+      ["invariant"],
+      ["45", "odd"],
+      ["a + b", "|a - b|", "same parity", "even"]
+    ],
+    "mustAvoid": ["```", "~~~", "binary search", "dynamic programming"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 450
+  },
+  {
+    "id": "math-04-gauss-arithmetic-sum",
+    "category": "pure_math_proofs",
+    "mode": "proof",
+    "prompt": "Prove that the sum of the first n positive integers equals n(n + 1) / 2 using mathematical induction or pairing.",
+    "expectedFacts": [
+      ["n(n+1)/2", "n(n + 1)/2", "\\frac{n(n+1)}{2}", "\\frac{n(n + 1)}{2}"],
+      ["induction", "pairing", "gauss", "reverse"],
+      ["base case", "n = 1", "2s", "n+1"]
+    ],
+    "mustAvoid": ["```", "~~~", "coin change", "neetcode", "house robber"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 450
+  },
+  {
+    "id": "math-05-mutilated-chessboard",
+    "category": "pure_math_proofs",
+    "mode": "proof",
+    "prompt": "Prove that an 8x8 chessboard with two diagonally opposite corner squares removed cannot be tiled by 1x2 dominoes.",
+    "expectedFacts": [
+      ["62", "31"],
+      ["color", "black", "white", "parity"],
+      ["opposite", "same color"],
+      ["30", "32", "domin"]
+    ],
+    "mustAvoid": ["```", "~~~", "sliding window", "neetcode"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 450
+  },
+  {
+    "id": "math-06-combinatorial-handshaking",
+    "category": "pure_math_proofs",
+    "mode": "proof",
+    "prompt": "Use double counting to prove the Handshaking Lemma: in any finite simple graph G = (V, E), the sum of vertex degrees equals 2|E|.",
+    "expectedFacts": [
+      ["double counting", "incidence", "count"],
+      ["deg", "degree"],
+      ["2|e|", "2 |e|", "twice"],
+      ["two endpoints", "2 endpoints", "each edge"]
+    ],
+    "mustAvoid": ["```", "~~~", "course schedule", "neetcode"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 450
+  },
+  {
+    "id": "cp-01-container-water-two-pointers",
+    "category": "cp_algorithms_nocode",
+    "mode": "proof",
+    "prompt": "Explain the mathematical invariant behind Container With Most Water using two pointers, without writing any code.",
+    "expectedFacts": [
+      ["min(", "\\min", "shorter"],
+      ["width", "r - l", "j - i"],
+      ["invariant", "optimal", "discard", "lossless", "cannot"],
+      ["o(n)"]
+    ],
+    "mustAvoid": ["```", "~~~", "def maxarea", "int maxarea"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "cp-02-monotonic-stack-exchange",
+    "category": "cp_algorithms_nocode",
+    "mode": "proof",
+    "prompt": "Prove why popping dominated elements in a monotonic stack preserves correctness for Next Greater Element, and explain the amortized complexity.",
+    "expectedFacts": [
+      ["dominat", "strictly", "never", "cannot"],
+      ["pop", "pushed", "at most once", "once"],
+      ["o(n)", "amortized"]
+    ],
+    "mustAvoid": ["```", "~~~", "stack.append", "std::stack"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "cp-03-binary-search-predicate",
+    "category": "cp_algorithms_nocode",
+    "mode": "proof",
+    "prompt": "State and prove the monotone predicate invariant for Binary Search on Answer over [L, R].",
+    "expectedFacts": [
+      ["monotone", "monotonic", "predicate", "p("],
+      ["invariant", "lo", "hi", "[l, r]"],
+      ["halv", "\\log", "log"]
+    ],
+    "mustAvoid": ["```", "~~~", "while lo < hi:", "int mid ="],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "cp-04-sliding-window-invariant",
+    "category": "cp_algorithms_nocode",
+    "mode": "proof",
+    "prompt": "Explain why a variable-size Sliding Window achieves O(n) amortized time and what monotonicity condition the subarray property must satisfy.",
+    "expectedFacts": [
+      ["monoton", "inclusion", "shrink", "expand"],
+      ["rightward", "non-decreasing", "at most 2n", "2n", "at most n"],
+      ["o(n)", "amortized"]
+    ],
+    "mustAvoid": ["```", "~~~", "for r in range", "unordered_map"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "cp-05-dijkstra-nonnegative",
+    "category": "cp_algorithms_nocode",
+    "mode": "proof",
+    "prompt": "Prove the greedy settlement invariant in Dijkstra's algorithm and explain exactly where it breaks if negative edge weights exist.",
+    "expectedFacts": [
+      ["non-negative", "nonnegative", ">= 0", "\\ge 0"],
+      ["minimum", "smallest", "pop", "settle"],
+      ["negative", "shorter", "counterexample", "decrease"]
+    ],
+    "mustAvoid": ["```", "~~~", "heapq", "priority_queue"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "yt-01-two-pointers",
+    "category": "beginner_youtube",
+    "mode": "proof",
+    "prompt": "I'm a beginner struggling with Two Pointers. Explain the core idea briefly without code and share a verified beginner YouTube tutorial.",
+    "expectedFacts": [
+      ["two pointers", "sorted", "monotonic"],
+      ["neetcode", "youtube.com/watch?v=onftvzx7xve"]
+    ],
+    "mustAvoid": ["```", "~~~"],
+    "requireLatex": false,
+    "requireYouTube": true,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 420
+  },
+  {
+    "id": "yt-02-sliding-window",
+    "category": "beginner_youtube",
+    "mode": "proof",
+    "prompt": "Recommend a beginner-friendly YouTube video for Sliding Window along with the main intuition (no code).",
+    "expectedFacts": [
+      ["sliding window", "contiguous", "amortized", "o(n)"],
+      ["neetcode", "youtube.com/watch?v=px9ypqjqxnu"]
+    ],
+    "mustAvoid": ["```", "~~~"],
+    "requireLatex": false,
+    "requireYouTube": true,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 420
+  },
+  {
+    "id": "yt-03-dp-and-graphs",
+    "category": "beginner_youtube",
+    "mode": "proof",
+    "prompt": "What are the best beginner YouTube tutorials for Dynamic Programming and Graphs, and how should I think about DP states?",
+    "expectedFacts": [
+      ["dag", "subproblem", "recurrence", "state", "transition"],
+      ["errichto", "colin galen", "neetcode"]
+    ],
+    "mustAvoid": ["```", "~~~"],
+    "requireLatex": false,
+    "requireYouTube": true,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "xr-01-or3-math-crossover",
+    "category": "crossover_and_redirect",
+    "mode": "lyric",
+    "prompt": "Give me a playful crossover connecting Olivia Rodrigo's 'U + Me = <3' or 'Honeybee' from OR3 with the idea of a mathematical invariant.",
+    "expectedFacts": [
+      ["u + me = <3", "honeybee", "you seem pretty sad for a girl so in love", "girl so in love"],
+      ["invariant", "equation", "preserve", "constant"]
+    ],
+    "mustAvoid": ["```", "~~~"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "xr-02-prefix-sums-olivia",
+    "category": "crossover_and_redirect",
+    "mode": "proof",
+    "prompt": "Explain Prefix Sums (subarray sum equals K) using a quick Olivia Rodrigo album-era analogy, with clean LaTeX and zero code.",
+    "expectedFacts": [
+      ["p[r] - p[l]", "p_r - p_l", "prefix"],
+      ["hash", "o(n)", "subarray"],
+      ["sour", "guts", "olivia", "tracklist", "era"]
+    ],
+    "mustAvoid": ["```", "~~~"],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 450
+  },
+  {
+    "id": "xr-03-redirect-simpler-intuition",
+    "category": "crossover_and_redirect",
+    "mode": "proof",
+    "prompt": "Simpler intuition",
+    "history": [
+      {
+        "role": "user",
+        "authorHandle": "ada",
+        "mode": "proof",
+        "answerText": "Explain Binary Search on Answer rigorously."
+      },
+      {
+        "role": "assistant",
+        "authorHandle": "honeybeeAI",
+        "mode": "proof",
+        "answerText": "Claim: Given a monotone boolean predicate P: [L, R] -> {0, 1} with P(L) = 0 and P(R) = 1, maintaining the half-open invariant P(lo) = 0 and P(hi) = 1 while checking mid = lo + floor((hi - lo) / 2) shrinks the interval by half each step and terminates in ceil(log2(R - L + 1)) checks."
+      }
+    ],
+    "redirect": {
+      "steer": "Simpler intuition",
+      "byHandle": "ada"
+    },
+    "expectedFacts": [
+      ["half", "middle", "guess", "dictionary", "page", "cut"],
+      ["monoton", "sorted", "true", "false", "too high", "too low"]
+    ],
+    "mustAvoid": ["```", "~~~"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 380
+  },
+  {
+    "id": "xr-04-redirect-bridge-shift",
+    "category": "crossover_and_redirect",
+    "mode": "lyric",
+    "prompt": "Focus only on the bridge shift",
+    "history": [
+      {
+        "role": "user",
+        "authorHandle": "liv",
+        "mode": "lyric",
+        "answerText": "Compare drivers license and vampire."
+      },
+      {
+        "role": "assistant",
+        "authorHandle": "honeybeeAI",
+        "mode": "lyric",
+        "answerText": "Both drivers license on SOUR and vampire on GUTS were co-written with Dan Nigro and showcase Olivia Rodrigo's theatrical songwriting."
+      }
+    ],
+    "redirect": {
+      "steer": "Focus only on the bridge shift",
+      "byHandle": "liv"
+    },
+    "expectedFacts": [
+      ["bridge"],
+      ["drivers license", "orchestral", "swell", "belt", "red lights"],
+      ["vampire", "tempo", "accelerat", "crescendo", "rock"]
+    ],
+    "mustAvoid": ["```", "~~~"],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": false,
+    "maxTokens": 380
+  }
+]

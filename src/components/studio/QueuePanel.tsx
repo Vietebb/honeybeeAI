@@ -4,61 +4,75 @@ import type { FormEvent } from "react";
 import { ArrowUp, Play, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getActiveQueueItems } from "./studioState";
-import type { HoneybeeMode, QueueItemDTO } from "./types";
+import type { HoneybeeMode, QueueItemDTO, RoomDetail, SessionUser } from "./types";
+import { StudioMicTopicCard } from "./WhiteboardRail";
 
 interface QueuePanelProps {
+  room: RoomDetail | null;
+  viewer: SessionUser | null;
   roomMode: HoneybeeMode;
   queue: QueueItemDTO[];
   isRunning: boolean;
-  promptDraft: string;
-  promptModeOverride: HoneybeeMode | null;
+  isHandoffPending: boolean;
+  handoffError: string | null;
+  queueDraft: string;
   isQueuePending: boolean;
   isRunPending: boolean;
   upvotingId: string | null;
   queueError: string | null;
-  onChangePromptDraft: (value: string) => void;
-  onChangePromptMode: (mode: HoneybeeMode | null) => void;
-  onSubmitPrompt: () => Promise<void>;
+  onHandoffMic: (targetHandle?: string) => Promise<boolean>;
+  onChangeQueueDraft: (value: string) => void;
+  onSubmitQueueItem: () => Promise<void>;
   onToggleUpvote: (queueItemId: string) => Promise<void>;
   onRunNext: (queueItemId?: string) => Promise<void>;
 }
 
 export function QueuePanel({
+  room,
+  viewer,
   roomMode,
   queue,
   isRunning,
-  promptDraft,
-  promptModeOverride,
+  isHandoffPending,
+  handoffError,
+  queueDraft,
   isQueuePending,
   isRunPending,
   upvotingId,
   queueError,
-  onChangePromptDraft,
-  onChangePromptMode,
-  onSubmitPrompt,
+  onHandoffMic,
+  onChangeQueueDraft,
+  onSubmitQueueItem,
   onToggleUpvote,
   onRunNext,
 }: QueuePanelProps) {
   const activeItems = getActiveQueueItems(queue);
   const queuedItems = activeItems.filter((item) => item.status === "queued");
-  const effectiveMode = promptModeOverride ?? roomMode;
-  const trimmedLength = promptDraft.trim().length;
-  const rawLength = promptDraft.length;
+  const trimmedLength = queueDraft.trim().length;
   const isOverLimit = trimmedLength > 500;
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleInlineQueueSubmit(e: FormEvent) {
     e.preventDefault();
     if (trimmedLength === 0 || isOverLimit || isQueuePending) return;
-    await onSubmitPrompt();
+    await onSubmitQueueItem();
   }
 
   return (
     <aside
-      aria-label="Prompt Queue and Composer"
-      className="flex h-full flex-col rounded-xl border border-hairline bg-surface"
+      aria-label="Studio Mic and Upvotable Queue"
+      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-hairline bg-surface"
     >
-      {/* Queue Header + Run Next */}
-      <div className="flex items-center justify-between gap-2 border-b border-hairline px-4 py-3">
+      {/* Top: Studio Mic + 3:00 Timer + 1-line Current Topic */}
+      <StudioMicTopicCard
+        room={room}
+        viewer={viewer}
+        isHandoffPending={isHandoffPending}
+        handoffError={handoffError}
+        onHandoffMic={onHandoffMic}
+      />
+
+      {/* Queue Header + Run Next (when waiting items exist) */}
+      <div className="flex items-center justify-between gap-2 border-b border-hairline px-3.5 py-2.5">
         <div>
           <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
             Upvotable Queue
@@ -68,27 +82,29 @@ export function QueuePanel({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void onRunNext(queuedItems[0]?.id)}
-          disabled={isRunning || isRunPending || queuedItems.length === 0}
-          className={cn(
-            "inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3.5 text-xs font-semibold text-canvas transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45",
-            roomMode === "proof"
-              ? "bg-proof hover:bg-proof/90"
-              : "bg-lyric hover:bg-lyric/90"
-          )}
-        >
-          <Play className="h-3.5 w-3.5 fill-current" />
-          <span>{isRunning || isRunPending ? "On Air" : "Run Next"}</span>
-        </button>
+        {queuedItems.length > 0 && (
+          <button
+            type="button"
+            onClick={() => void onRunNext(queuedItems[0]?.id)}
+            disabled={isRunning || isRunPending}
+            className={cn(
+              "inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-canvas transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45",
+              roomMode === "proof"
+                ? "bg-proof hover:bg-proof/90"
+                : "bg-lyric hover:bg-lyric/90"
+            )}
+          >
+            <Play className="h-3.5 w-3.5 fill-current" />
+            <span>{isRunning || isRunPending ? "On Air" : "Run Next"}</span>
+          </button>
+        )}
       </div>
 
       {/* Queue List */}
-      <div className="studio-scrollbar flex-1 divide-y divide-hairline overflow-y-auto">
+      <div className="studio-scrollbar min-h-0 flex-1 divide-y divide-hairline overflow-y-auto">
         {activeItems.length === 0 ? (
           <div className="p-4 text-xs leading-relaxed text-ink-secondary">
-            The queue is open. Add a Lyric or Proof question below, or click a starter prompt on the stage.
+            Queue is clear. Send from the main stage below, or queue a follow-up here while honeybeeAI is on air.
           </div>
         ) : (
           activeItems.map((item, idx) => {
@@ -155,79 +171,47 @@ export function QueuePanel({
         )}
       </div>
 
-      {/* Prompt Composer */}
+      {/* Compact Inline Queue Bar (supports Enter while another turn is ON AIR) */}
       <form
-        onSubmit={handleSubmit}
-        className="border-t border-hairline bg-surface p-3.5"
+        onSubmit={handleInlineQueueSubmit}
+        className="shrink-0 border-t border-hairline bg-surface p-3"
       >
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <label
-            htmlFor="queue-prompt-composer"
-            className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary"
-          >
-            Queue Prompt
+        <div className="flex items-center gap-2">
+          <label className="sr-only" htmlFor="rail-queue-input">
+            Add to queue next
           </label>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() =>
-                onChangePromptMode(
-                  effectiveMode === "lyric" ? "proof" : "lyric"
-                )
-              }
-              className={cn(
-                "min-h-[44px] min-w-[44px] rounded px-2.5 font-mono text-[10px] font-semibold uppercase transition-colors",
-                effectiveMode === "proof"
-                  ? "bg-proof/15 text-proof hover:bg-proof/25"
-                  : "bg-lyric/15 text-lyric hover:bg-lyric/25"
-              )}
-              title="Toggle mode for this prompt"
-            >
-              {effectiveMode === "proof" ? "Proof" : "Lyric"}
-            </button>
-            <span
-              className={cn(
-                "font-mono text-[11px] tabular-nums",
-                isOverLimit ? "text-danger" : "text-ink-muted"
-              )}
-            >
-              {rawLength}/500
-            </span>
-          </div>
+          <input
+            id="rail-queue-input"
+            type="text"
+            value={queueDraft}
+            onChange={(e) => onChangeQueueDraft(e.target.value)}
+            placeholder="Add to queue next..."
+            maxLength={540}
+            className="min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline bg-elevated px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={isQueuePending || trimmedLength === 0 || isOverLimit}
+            aria-label="Add to queue"
+            className={cn(
+              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-md border px-3 text-xs font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+              roomMode === "proof"
+                ? "border-proof/40 bg-proof/15 text-proof hover:bg-proof/25"
+                : "border-lyric/40 bg-lyric/15 text-lyric hover:bg-lyric/25"
+            )}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>{isQueuePending ? "..." : "Queue"}</span>
+          </button>
         </div>
 
-        <textarea
-          id="queue-prompt-composer"
-          rows={3}
-          value={promptDraft}
-          onChange={(e) => onChangePromptDraft(e.target.value)}
-          placeholder={
-            effectiveMode === "proof"
-              ? "Ask for mathematical intuition, invariants, or beginner videos..."
-              : "Ask about SOUR / GUTS lyrics, bridges, or storytelling..."
-          }
-          className="w-full resize-none rounded-md border border-hairline bg-elevated p-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
-        />
-
-        {queueError && (
-          <p role="alert" className="mt-2 text-xs text-danger">
-            {queueError}
+        {(isOverLimit || queueError) && (
+          <p role="alert" className="mt-1.5 text-xs text-danger">
+            {isOverLimit
+              ? `Prompt is ${trimmedLength}/500 characters.`
+              : queueError}
           </p>
         )}
-
-        <button
-          type="submit"
-          disabled={isQueuePending || trimmedLength === 0 || isOverLimit}
-          className={cn(
-            "mt-2.5 inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md px-4 text-xs font-semibold text-canvas transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
-            effectiveMode === "proof"
-              ? "bg-proof hover:bg-proof/90"
-              : "bg-lyric hover:bg-lyric/90"
-          )}
-        >
-          <Plus className="h-4 w-4" />
-          <span>{isQueuePending ? "Adding to Queue..." : "Add to Queue"}</span>
-        </button>
       </form>
     </aside>
   );

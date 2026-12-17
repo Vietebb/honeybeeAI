@@ -19,14 +19,14 @@ VALID_MODES = {"lyric", "proof"}
 VALID_CATEGORIES = {"lyric", "proof", "beginner_youtube", "crossover", "redirect"}
 VALID_ROLES = {"system", "user", "assistant"}
 
-MIN_TOTAL_EXAMPLES = 30
-RECOMMENDED_TOTAL_EXAMPLES = 40
+MIN_TOTAL_EXAMPLES = 75
+RECOMMENDED_TOTAL_EXAMPLES = 80
 MIN_CATEGORY_COUNTS = {
-    "lyric": 5,
-    "proof": 10,
-    "beginner_youtube": 3,
-    "crossover": 3,
-    "redirect": 3,
+    "lyric": 20,
+    "proof": 22,
+    "beginner_youtube": 8,
+    "crossover": 6,
+    "redirect": 6,
 }
 
 FENCED_CODE_RE = re.compile(r"```|~~~")

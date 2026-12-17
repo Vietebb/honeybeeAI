@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
-import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { isMicLeaseExpired } from "@/lib/rooms/mic";
+import { broadcastRoomEvent, getSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   normalizeWhiteboardState,
   type KnowledgeDomain, type QueueItemDTO,
@@ -43,6 +44,44 @@ export async function GET(
     return NextResponse.json({ error: "Room not found" }, { status: 404 });
   }
 
+  let effectiveDriverId = roomRow.active_driver_id;
+  let effectiveDriverExpiresAt = roomRow.active_driver_expires_at ?? null;
+
+  if (roomRow.active_driver_id && isMicLeaseExpired(roomRow.active_driver_expires_at)) {
+    let clearQuery = supabase
+      .from("hb_rooms")
+      .update({
+        active_driver_id: null,
+        active_driver_expires_at: null,
+      })
+      .eq("id", roomRow.id)
+      .eq("active_driver_id", roomRow.active_driver_id);
+
+    if (roomRow.active_driver_expires_at) {
+      clearQuery = clearQuery.eq("active_driver_expires_at", roomRow.active_driver_expires_at);
+    }
+
+    const { data: clearedRows } = await clearQuery.select("id");
+
+    if (clearedRows && clearedRows.length > 0) {
+      effectiveDriverId = null;
+      effectiveDriverExpiresAt = null;
+      await broadcastRoomEvent(roomRow.slug, "driver:changed", {
+        activeDriverId: null,
+        activeDriverHandle: null,
+        activeDriverExpiresAt: null,
+      });
+    } else {
+      const { data: refreshed } = await supabase
+        .from("hb_rooms")
+        .select("active_driver_id, active_driver_expires_at")
+        .eq("id", roomRow.id)
+        .maybeSingle();
+      effectiveDriverId = refreshed?.active_driver_id ?? null;
+      effectiveDriverExpiresAt = refreshed?.active_driver_expires_at ?? null;
+    }
+  }
+
   const [{ data: msgRows }, { data: queueRows }] = await Promise.all([
     supabase
       .from("hb_messages")
@@ -61,7 +100,7 @@ export async function GET(
 
   const userIds = Array.from(
     new Set(
-      [roomRow.active_driver_id, ...(queueRows ?? []).map((q) => q.author_id)].filter(
+      [effectiveDriverId, ...(queueRows ?? []).map((q) => q.author_id)].filter(
         (id): id is string => typeof id === "string"
       )
     )
@@ -96,10 +135,11 @@ export async function GET(
     slug: roomRow.slug,
     title: roomRow.title,
     mode: roomRow.mode,
-    activeDriverId: roomRow.active_driver_id,
-    activeDriverHandle: roomRow.active_driver_id
-      ? (handleMap.get(roomRow.active_driver_id) ?? null)
+    activeDriverId: effectiveDriverId,
+    activeDriverHandle: effectiveDriverId
+      ? (handleMap.get(effectiveDriverId) ?? null)
       : null,
+    activeDriverExpiresAt: effectiveDriverExpiresAt,
     activeRunId: roomRow.active_run_id,
     whiteboard: normalizeWhiteboardState(roomRow.whiteboard_json, roomRow.title),
     isPublic: roomRow.is_public,

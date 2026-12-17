@@ -119,10 +119,29 @@ async function main(): Promise<void> {
     matchCount: 3,
   });
   assert.equal(rpcCalls, 1);
-  assert.equal(retrieved.length, 3);
+  assert.equal(retrieved.length, 2);
+  assert.ok(
+    retrieved.every((r) => /binary/i.test(r.title + " " + r.topic)),
+    "Binary search query must only return genuine Binary Search chunks"
+  );
   assert.ok(
     retrieved.some((c) => c.sourceUrl?.includes("youtube.com/watch")),
     "Retrieved CP chunks must surface verified YouTube URLs"
+  );
+
+  const pureMathRetrieved = await retrieveKnowledge(mockSupabase, {
+    domain: "cp_math",
+    query: "Prove why the sum of k consecutive odd natural numbers starting from 1 equals k^2",
+    matchCount: 4,
+  });
+  assert.equal(pureMathRetrieved.length, 1);
+  assert.ok(
+    pureMathRetrieved[0]?.title.includes("Mathematical Induction & Sum of Consecutive Odd Numbers"),
+    "Pure-math odd-sum query must return only Mathematical Induction"
+  );
+  assert.ok(
+    !pureMathRetrieved.some((c) => c.sourceUrl?.includes("youtube.com")),
+    "Pure-math odd-sum query must have zero CP YouTube spam"
   );
 
   // 5. Verify prompt & redirect construction

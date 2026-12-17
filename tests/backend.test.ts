@@ -88,6 +88,11 @@ import {
   RoomRunnerError,
   runRoomTurn,
 } from "@/lib/rooms/runner";
+import {
+  computeMicExpiresAt,
+  isMicLeaseExpired,
+  MIC_LEASE_SECONDS,
+} from "@/lib/rooms/mic";
 import * as adminModule from "@/lib/supabase/admin";
 import { streamHoneybeeCompletion } from "@/lib/ai/client";
 import { NextResponse } from "next/server";
@@ -816,5 +821,468 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
     expect(emittedEvents).toContain("run:error");
     expect(broadcastCalls.some((c) => c.event === "run:done")).toBe(false);
     expect(broadcastCalls.some((c) => c.event === "run:error")).toBe(true);
+  });
+});
+
+describe("v2 3-Minute Mic Lease & Whiteboard Cleanup", () => {
+  const userAlice = {
+    id: "11111111-1111-4111-8111-111111111111",
+    handle: "alice_dev",
+    createdAt: "2026-12-18T00:00:00.000Z",
+  };
+  const userBob = {
+    id: "22222222-2222-4222-8222-222222222222",
+    handle: "bob_math",
+    createdAt: "2026-12-18T00:00:00.000Z",
+  };
+
+  function makeCookieHeader(user: typeof userAlice): string {
+    const token = signSessionToken(user);
+    return `${SESSION_COOKIE_NAME}=${token}`;
+  }
+
+  function createMicSupabaseMock(initialRoom: {
+    id: string;
+    slug: string;
+    title: string;
+    mode: "lyric" | "proof";
+    active_driver_id: string | null;
+    active_driver_expires_at: string | null;
+  }) {
+    const rooms = [
+      {
+        ...initialRoom,
+        active_run_id: null as string | null,
+        whiteboard_json: {
+          topic: initialRoom.title,
+          invariants: [],
+          lyricMotifs: [],
+          rollingSummary: "Ready.",
+          citations: [],
+        },
+        is_public: true,
+        created_by: null as string | null,
+        created_at: "2026-12-18T00:00:00.000Z",
+        updated_at: "2026-12-18T00:00:00.000Z",
+      },
+    ];
+    const users = [
+      { id: userAlice.id, handle: userAlice.handle },
+      { id: userBob.id, handle: userBob.handle },
+    ];
+    const messages: Array<Record<string, unknown>> = [];
+    const queueItems: Array<Record<string, unknown>> = [];
+    const upvotes: Array<Record<string, unknown>> = [];
+
+    const getTable = (table: string): Array<Record<string, unknown>> => {
+      if (table === "hb_rooms") return rooms as unknown as Array<Record<string, unknown>>;
+      if (table === "hb_users") return users;
+      if (table === "hb_messages") return messages;
+      if (table === "hb_queue_items") return queueItems;
+      if (table === "hb_queue_upvotes") return upvotes;
+      return [];
+    };
+
+    const client = {
+      from: (table: string) => {
+        const eqFilters: Record<string, unknown> = {};
+        const isFilters: Record<string, unknown> = {};
+        const inFilters: Record<string, unknown[]> = {};
+        let insertPayload: Record<string, unknown> | null = null;
+        let updatePayload: Record<string, unknown> | null = null;
+
+        const matches = (row: Record<string, unknown>) => {
+          for (const [k, v] of Object.entries(eqFilters)) {
+            if (row[k] !== v) return false;
+          }
+          for (const [k, v] of Object.entries(isFilters)) {
+            if (row[k] !== v) return false;
+          }
+          for (const [k, vals] of Object.entries(inFilters)) {
+            if (!vals.includes(row[k])) return false;
+          }
+          return true;
+        };
+
+        const execute = () => {
+          const rows = getTable(table);
+          if (insertPayload) {
+            const inserted = {
+              id: `row-${rows.length + 1}`,
+              created_at: "2026-12-18T00:00:00.000Z",
+              updated_at: "2026-12-18T00:00:00.000Z",
+              ...insertPayload,
+            };
+            rows.push(inserted);
+            return [{ ...inserted }];
+          }
+          if (updatePayload) {
+            const updated: Array<Record<string, unknown>> = [];
+            for (const row of rows) {
+              if (matches(row)) {
+                Object.assign(row, updatePayload);
+                updated.push({ ...row });
+              }
+            }
+            return updated;
+          }
+          return rows.filter(matches).map((r) => ({ ...r }));
+        };
+
+        const builder = {
+          select: () => builder,
+          insert: (payload: Record<string, unknown>) => {
+            insertPayload = payload;
+            return builder;
+          },
+          update: (payload: Record<string, unknown>) => {
+            updatePayload = payload;
+            return builder;
+          },
+          eq: (col: string, val: unknown) => {
+            eqFilters[col] = val;
+            return builder;
+          },
+          is: (col: string, val: unknown) => {
+            isFilters[col] = val;
+            return builder;
+          },
+          in: (col: string, vals: unknown[]) => {
+            inFilters[col] = vals;
+            return builder;
+          },
+          order: () => builder,
+          limit: () => builder,
+          maybeSingle: async () => {
+            const rows = execute();
+            return { data: rows[0] ?? null, error: null };
+          },
+          single: async () => {
+            const rows = execute();
+            return { data: rows[0] ?? null, error: rows[0] ? null : { message: "Not found" } };
+          },
+          then: (resolve: (v: { data: unknown[]; error: null }) => void) => {
+            const rows = execute();
+            resolve({ data: rows, error: null });
+          },
+        };
+        return builder;
+      },
+    };
+
+    return { client, rooms };
+  }
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("includes additive migration for active_driver_expires_at on hb_rooms only", () => {
+    const sqlPath = path.resolve(
+      process.cwd(),
+      "supabase/migrations/20261218000001_honeybee_mic_timer.sql"
+    );
+    const sql = fs.readFileSync(sqlPath, "utf8");
+    expect(sql).toMatch(/ALTER TABLE public\.hb_rooms/i);
+    expect(sql).toMatch(/ADD COLUMN IF NOT EXISTS active_driver_expires_at TIMESTAMPTZ/i);
+    expect(sql).not.toMatch(/\bDROP\b|\bTRUNCATE\b|\bauth\.users\b|\bbubble\b/i);
+  });
+
+  it("computes and checks 180-second mic lease expiration accurately", () => {
+    expect(MIC_LEASE_SECONDS).toBe(180);
+    const now = Date.UTC(2026, 11, 18, 12, 0, 0);
+    const expiresAt = computeMicExpiresAt(now);
+    expect(Date.parse(expiresAt) - now).toBe(180_000);
+
+    expect(isMicLeaseExpired(null, now)).toBe(false);
+    expect(isMicLeaseExpired(new Date(now + 60_000).toISOString(), now)).toBe(false);
+    expect(isMicLeaseExpired(new Date(now).toISOString(), now)).toBe(true);
+    expect(isMicLeaseExpired(new Date(now - 1_000).toISOString(), now)).toBe(true);
+  });
+
+  it("blocks unauthorized claim on an active non-expired mic lease with 403", async () => {
+    const futureExpiry = new Date(Date.now() + 120_000).toISOString();
+    const db = createMicSupabaseMock({
+      id: "room-1",
+      slug: "main-stage",
+      title: "Main Stage",
+      mode: "lyric",
+      active_driver_id: userAlice.id,
+      active_driver_expires_at: futureExpiry,
+    });
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    const broadcastSpy = vi.spyOn(adminModule, "broadcastRoomEvent").mockResolvedValue(undefined);
+
+    const { POST: handoff } = await import("@/app/api/rooms/[slug]/handoff/route");
+    const res = await handoff(
+      new Request("http://localhost:3000/api/rooms/main-stage/handoff", {
+        method: "POST",
+        headers: { cookie: makeCookieHeader(userBob) },
+      }),
+      { params: Promise.resolve({ slug: "main-stage" }) }
+    );
+
+    expect(res.status).toBe(403);
+    expect(db.rooms[0].active_driver_id).toBe(userAlice.id);
+    expect(db.rooms[0].active_driver_expires_at).toBe(futureExpiry);
+    expect(broadcastSpy).not.toHaveBeenCalled();
+  });
+
+  it("allows claiming an expired mic lease (200) and resets activeDriverExpiresAt ~180s ahead", async () => {
+    const pastExpiry = new Date(Date.now() - 10_000).toISOString();
+    const db = createMicSupabaseMock({
+      id: "room-1",
+      slug: "main-stage",
+      title: "Main Stage",
+      mode: "lyric",
+      active_driver_id: userAlice.id,
+      active_driver_expires_at: pastExpiry,
+    });
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    const broadcastSpy = vi.spyOn(adminModule, "broadcastRoomEvent").mockResolvedValue(undefined);
+
+    const beforeMs = Date.now();
+    const { POST: handoff } = await import("@/app/api/rooms/[slug]/handoff/route");
+    const res = await handoff(
+      new Request("http://localhost:3000/api/rooms/main-stage/handoff", {
+        method: "POST",
+        headers: { cookie: makeCookieHeader(userBob) },
+      }),
+      { params: Promise.resolve({ slug: "main-stage" }) }
+    );
+    const afterMs = Date.now();
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      ok: boolean;
+      activeDriverId: string | null;
+      activeDriverHandle: string | null;
+      activeDriverExpiresAt: string | null;
+    };
+    expect(body.ok).toBe(true);
+    expect(body.activeDriverId).toBe(userBob.id);
+    expect(body.activeDriverHandle).toBe(userBob.handle);
+    expect(body.activeDriverExpiresAt).toBeTruthy();
+
+    const expMs = Date.parse(body.activeDriverExpiresAt!);
+    expect(expMs).toBeGreaterThanOrEqual(beforeMs + 179_000);
+    expect(expMs).toBeLessThanOrEqual(afterMs + 181_000);
+    expect(db.rooms[0].active_driver_id).toBe(userBob.id);
+    expect(db.rooms[0].active_driver_expires_at).toBe(body.activeDriverExpiresAt);
+    expect(broadcastSpy).toHaveBeenCalledWith("main-stage", "driver:changed", {
+      activeDriverId: userBob.id,
+      activeDriverHandle: userBob.handle,
+      activeDriverExpiresAt: body.activeDriverExpiresAt,
+    });
+  });
+
+  it("clears activeDriverExpiresAt on release and resets it on handoff", async () => {
+    const futureExpiry = new Date(Date.now() + 90_000).toISOString();
+    const db = createMicSupabaseMock({
+      id: "room-1",
+      slug: "main-stage",
+      title: "Main Stage",
+      mode: "lyric",
+      active_driver_id: userAlice.id,
+      active_driver_expires_at: futureExpiry,
+    });
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    const broadcastSpy = vi.spyOn(adminModule, "broadcastRoomEvent").mockResolvedValue(undefined);
+
+    const { POST: handoff } = await import("@/app/api/rooms/[slug]/handoff/route");
+
+    // 1. Hand off from Alice to Bob -> resets timer ~180s ahead
+    const beforeHandoff = Date.now();
+    const handoffRes = await handoff(
+      new Request("http://localhost:3000/api/rooms/main-stage/handoff", {
+        method: "POST",
+        headers: {
+          cookie: makeCookieHeader(userAlice),
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ targetHandle: userBob.handle }),
+      }),
+      { params: Promise.resolve({ slug: "main-stage" }) }
+    );
+    expect(handoffRes.status).toBe(200);
+    const handoffBody = (await handoffRes.json()) as {
+      activeDriverId: string | null;
+      activeDriverHandle: string | null;
+      activeDriverExpiresAt: string | null;
+    };
+    expect(handoffBody.activeDriverId).toBe(userBob.id);
+    expect(handoffBody.activeDriverHandle).toBe(userBob.handle);
+    expect(Date.parse(handoffBody.activeDriverExpiresAt!)).toBeGreaterThanOrEqual(
+      beforeHandoff + 179_000
+    );
+
+    // 2. Bob releases mic -> clears activeDriverExpiresAt to null
+    const releaseRes = await handoff(
+      new Request("http://localhost:3000/api/rooms/main-stage/handoff", {
+        method: "POST",
+        headers: { cookie: makeCookieHeader(userBob) },
+      }),
+      { params: Promise.resolve({ slug: "main-stage" }) }
+    );
+    expect(releaseRes.status).toBe(200);
+    const releaseBody = (await releaseRes.json()) as {
+      activeDriverId: string | null;
+      activeDriverHandle: string | null;
+      activeDriverExpiresAt: string | null;
+    };
+    expect(releaseBody).toEqual({
+      ok: true,
+      activeDriverId: null,
+      activeDriverHandle: null,
+      activeDriverExpiresAt: null,
+    });
+    expect(db.rooms[0].active_driver_id).toBeNull();
+    expect(db.rooms[0].active_driver_expires_at).toBeNull();
+    expect(broadcastSpy).toHaveBeenLastCalledWith("main-stage", "driver:changed", {
+      activeDriverId: null,
+      activeDriverHandle: null,
+      activeDriverExpiresAt: null,
+    });
+  });
+
+  it("clears expired mic lease on GET /api/rooms/[slug] and broadcasts driver:changed", async () => {
+    const pastExpiry = new Date(Date.now() - 5_000).toISOString();
+    const db = createMicSupabaseMock({
+      id: "room-1",
+      slug: "main-stage",
+      title: "Main Stage",
+      mode: "lyric",
+      active_driver_id: userAlice.id,
+      active_driver_expires_at: pastExpiry,
+    });
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    const broadcastSpy = vi.spyOn(adminModule, "broadcastRoomEvent").mockResolvedValue(undefined);
+
+    const { GET: getRoom } = await import("@/app/api/rooms/[slug]/route");
+    const res = await getRoom(new Request("http://localhost:3000/api/rooms/main-stage"), {
+      params: Promise.resolve({ slug: "main-stage" }),
+    });
+
+    expect(res.status).toBe(200);
+    const snapshot = (await res.json()) as {
+      room: {
+        activeDriverId: string | null;
+        activeDriverHandle: string | null;
+        activeDriverExpiresAt: string | null;
+      };
+    };
+    expect(snapshot.room.activeDriverId).toBeNull();
+    expect(snapshot.room.activeDriverHandle).toBeNull();
+    expect(snapshot.room.activeDriverExpiresAt).toBeNull();
+    expect(db.rooms[0].active_driver_id).toBeNull();
+    expect(db.rooms[0].active_driver_expires_at).toBeNull();
+    expect(broadcastSpy).toHaveBeenCalledWith("main-stage", "driver:changed", {
+      activeDriverId: null,
+      activeDriverHandle: null,
+      activeDriverExpiresAt: null,
+    });
+  });
+
+  it("sets initial active_driver_expires_at when creating a room via POST /api/rooms", async () => {
+    const db = createMicSupabaseMock({
+      id: "room-1",
+      slug: "main-stage",
+      title: "Main Stage",
+      mode: "lyric",
+      active_driver_id: null,
+      active_driver_expires_at: null,
+    });
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+
+    const beforeMs = Date.now();
+    const { POST: createRoom } = await import("@/app/api/rooms/route");
+    const res = await createRoom(
+      new Request("http://localhost:3000/api/rooms", {
+        method: "POST",
+        headers: {
+          cookie: makeCookieHeader(userAlice),
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ title: "Proof Lab", slug: "proof-lab", mode: "proof" }),
+      })
+    );
+    expect(res.status).toBe(201);
+    const createdRoom = db.rooms.find((r) => r.slug === "proof-lab");
+    expect(createdRoom?.active_driver_id).toBe(userAlice.id);
+    expect(createdRoom?.active_driver_expires_at).toBeTruthy();
+    expect(Date.parse(createdRoom!.active_driver_expires_at!)).toBeGreaterThanOrEqual(
+      beforeMs + 179_000
+    );
+  });
+
+  it("buildWhiteboardUpdate removes lyricMotifs, strips LaTeX walls, and enforces concise limits", () => {
+    const citations = Array.from({ length: 8 }, (_, idx) => ({
+      id: `cit-${idx}`,
+      domain: "cp_math" as const,
+      title: `Reference ${idx}`,
+      topic: `Topic ${idx}`,
+      sourceUrl: null,
+      similarity: 0.9,
+    }));
+
+    const lyricNext = buildWhiteboardUpdate({
+      current: {
+        topic: "Old Topic",
+        invariants: [],
+        lyricMotifs: ["legacy motif"],
+        rollingSummary: "Old summary",
+        citations: [],
+      },
+      mode: "lyric",
+      prompt:
+        "Break down the bridge tension and piano dynamics across SOUR and GUTS tracks in detail",
+      answer:
+        "Olivia uses quiet verse-to-explosive bridge contrast.\n- Motif: diary voice into distortion.",
+      citations,
+    });
+
+    expect(lyricNext.lyricMotifs).toEqual([]);
+    expect(lyricNext.topic.length).toBeLessThanOrEqual(64);
+    expect(lyricNext.rollingSummary.length).toBeLessThanOrEqual(160);
+    expect(lyricNext.rollingSummary).not.toContain("\n");
+    expect(lyricNext.citations).toHaveLength(6);
+
+    const proofNext = buildWhiteboardUpdate({
+      current: lyricNext,
+      mode: "proof",
+      prompt: "Prove the sum of first n integers using mathematical induction cleanly",
+      answer: [
+        "Base case holds for n = 1.",
+        "\\[",
+        "\\sum_{i=1}^{k+1} i = \\frac{(k+1)(k+2)}{2}",
+        "\\]",
+        "$$S(k+1) = S(k) + (k+1)$$",
+        "- Induction invariant: the closed form holds for every positive integer k.",
+      ].join("\n"),
+      citations: [],
+    });
+
+    expect(proofNext.lyricMotifs).toEqual([]);
+    expect(proofNext.topic.length).toBeLessThanOrEqual(64);
+    expect(proofNext.rollingSummary.length).toBeLessThanOrEqual(160);
+    expect(proofNext.rollingSummary).not.toContain("\n");
+    expect(proofNext.rollingSummary).not.toContain("\\[");
+    expect(proofNext.rollingSummary).not.toContain("$$");
+    for (const inv of proofNext.invariants) {
+      expect(inv).not.toContain("\\[");
+      expect(inv).not.toContain("$$");
+      expect(inv).not.toContain("\\sum");
+    }
+    expect(proofNext.citations).toHaveLength(6);
   });
 });

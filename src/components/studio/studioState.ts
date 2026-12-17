@@ -101,6 +101,23 @@ export function isValidRoomSlug(slug: string): boolean {
   return /^[a-z0-9-]{2,48}$/.test(slug.trim());
 }
 
+export function getRemainingMicSeconds(
+  expiresAt: string | null | undefined,
+  nowMs: number = Date.now()
+): number {
+  if (!expiresAt) return 0;
+  const expiresMs = Date.parse(expiresAt);
+  if (!Number.isFinite(expiresMs)) return 0;
+  return Math.max(0, Math.ceil((expiresMs - nowMs) / 1000));
+}
+
+export function formatCountdownMmSs(totalSeconds: number): string {
+  const clamped = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
 export interface StudioState {
   room: RoomDetail | null;
   messages: RoomMessage[];
@@ -298,6 +315,7 @@ export function studioReducer(
           ...state.room,
           activeDriverId: action.payload.activeDriverId,
           activeDriverHandle: action.payload.activeDriverHandle,
+          activeDriverExpiresAt: action.payload.activeDriverExpiresAt ?? null,
         },
       };
 

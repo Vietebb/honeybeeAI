@@ -1,8 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  normalizeLatexDelimiters,
+  stripProofCodeBlocks,
+} from "@/components/studio/MathMarkdown";
+import {
   createSseBufferParser,
+  formatCountdownMmSs,
   formatRedirectDivider,
   getActiveQueueItems,
+  getRemainingMicSeconds,
   initialStudioState,
   isValidHandle,
   isValidRoomSlug,
@@ -41,6 +49,7 @@ function makeSnapshot(): RoomSnapshot {
       mode: "lyric",
       activeDriverId: null,
       activeDriverHandle: null,
+      activeDriverExpiresAt: null,
       activeRunId: null,
       whiteboard: {
         topic: "SOUR Tracklist",
@@ -720,5 +729,109 @@ describe("supabase browser client fallback", () => {
     });
     expect(() => sub.updateHandle("alice")).not.toThrow();
     expect(() => sub.unsubscribe()).not.toThrow();
+  });
+});
+
+describe("MathMarkdown helpers", () => {
+  it("normalizes \\( ... \\) and \\[ ... \\] while trimming inner spaces and preserving backticks", () => {
+    expect(normalizeLatexDelimiters("Let \\( k \\) be odd.")).toBe(
+      "Let $k$ be odd."
+    );
+    expect(
+      normalizeLatexDelimiters("Sum formula:\n\\[ S = \\frac{k^2}{1} \\]\nDone.")
+    ).toBe("Sum formula:\n\n$$\nS = \\frac{k^2}{1}\n$$\n\nDone.");
+
+    const withCode =
+      "Use `\\( k \\)` inline and:\n```tex\n\\[ S = k^2 \\]\n```\nThen \\( n + 1 \\).";
+    expect(normalizeLatexDelimiters(withCode)).toBe(
+      "Use `\\( k \\)` inline and:\n```tex\n\\[ S = k^2 \\]\n```\nThen $n + 1$."
+    );
+  });
+
+  it("strips closed and unclosed fenced code blocks in Proof Mode while keeping inline Big-O backticks", () => {
+    const withClosed =
+      "Invariant holds in `O(n)` time.\n```python\ndef solve():\n  return 1\n```\nEnd.";
+    expect(stripProofCodeBlocks(withClosed)).toBe(
+      "Invariant holds in `O(n)` time.\n\nEnd."
+    );
+
+    const withUnclosed =
+      "Runs in `O(n \\log n)`.\n~~~cpp\nint main() {";
+    expect(stripProofCodeBlocks(withUnclosed)).toBe("Runs in `O(n \\log n)`.");
+  });
+});
+
+describe("mic lease countdown and DRIVER_CHANGED / HYDRATE_SUCCESS", () => {
+  it("preserves activeDriverExpiresAt across HYDRATE_SUCCESS and DRIVER_CHANGED", () => {
+    const expiresAt = "2026-12-18T12:03:00.000Z";
+    const snapshot = makeSnapshot();
+    snapshot.room.activeDriverId = "user-2";
+    snapshot.room.activeDriverHandle = "maya";
+    snapshot.room.activeDriverExpiresAt = expiresAt;
+
+    let state = studioReducer(initialStudioState, {
+      type: "HYDRATE_SUCCESS",
+      payload: snapshot,
+    });
+    expect(state.room?.activeDriverHandle).toBe("maya");
+    expect(state.room?.activeDriverExpiresAt).toBe(expiresAt);
+
+    const nextExpiresAt = "2026-12-18T12:06:00.000Z";
+    state = studioReducer(state, {
+      type: "DRIVER_CHANGED",
+      payload: {
+        activeDriverId: "user-1",
+        activeDriverHandle: "tester",
+        activeDriverExpiresAt: nextExpiresAt,
+      },
+    });
+    expect(state.room?.activeDriverId).toBe("user-1");
+    expect(state.room?.activeDriverHandle).toBe("tester");
+    expect(state.room?.activeDriverExpiresAt).toBe(nextExpiresAt);
+
+    state = studioReducer(state, {
+      type: "DRIVER_CHANGED",
+      payload: {
+        activeDriverId: null,
+        activeDriverHandle: null,
+        activeDriverExpiresAt: null,
+      },
+    });
+    expect(state.room?.activeDriverHandle).toBeNull();
+    expect(state.room?.activeDriverExpiresAt).toBeNull();
+  });
+
+  it("computes and formats 3-minute mic countdown cleanly", () => {
+    const nowMs = Date.parse("2026-12-18T12:00:00.000Z");
+    expect(
+      formatCountdownMmSs(
+        getRemainingMicSeconds("2026-12-18T12:03:00.000Z", nowMs)
+      )
+    ).toBe("3:00");
+    expect(
+      formatCountdownMmSs(
+        getRemainingMicSeconds("2026-12-18T12:01:05.000Z", nowMs)
+      )
+    ).toBe("1:05");
+    expect(
+      getRemainingMicSeconds("2026-12-18T11:59:59.000Z", nowMs)
+    ).toBe(0);
+  });
+});
+
+describe("v2 UI cleanup invariants", () => {
+  it("contains zero Lyric Motifs references in active studio UI components", () => {
+    const studioDir = path.resolve(process.cwd(), "src/components/studio");
+    const uiFiles = fs
+      .readdirSync(studioDir)
+      .filter((name) => name.endsWith(".tsx"));
+
+    expect(uiFiles.length).toBeGreaterThan(0);
+    for (const fileName of uiFiles) {
+      const source = fs.readFileSync(path.join(studioDir, fileName), "utf8");
+      expect(source).not.toContain("Lyric Motifs");
+      expect(source).not.toContain("Rolling Memory");
+      expect(source).not.toContain("Proof Invariants");
+    }
   });
 });
