@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { getSupabaseAdmin, broadcastRoomEvent } from "@/lib/supabase/admin";
 import { ensureKnowledgeSeeded, retrieveKnowledge } from "@/lib/rag/retriever";
 import { streamHoneybeeCompletion, sanitizeProofModeText } from "@/lib/ai/client";
-import { buildHoneybeeSystemPrompt, buildRedirectUserInstruction } from "@/lib/ai/prompts";
+import { buildHoneybeeSystemPrompt } from "@/lib/ai/prompts";
 import {
   normalizeWhiteboardState,
   type HoneybeeMode,
@@ -560,30 +560,35 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
       prepared.whiteboard
     );
 
-    const effectiveUserPrompt = isRedirectContinuation
-      ? buildRedirectUserInstruction(prepared.prompt, authorHandle)
-      : prepared.prompt;
-
     const historyMessages = chronologicalHistory
       .filter((m) => m.status === "completed" || m.status === "redirected")
       .slice(-6)
       .map((m) => ({
-        role: m.role === "assistant" ? ("assistant" as const) : ("user" as const),
-        content: m.answer_text,
+        role: m.role,
+        authorHandle: m.author_handle,
+        mode: m.mode,
+        answerText: m.answer_text,
       }));
 
     const completion = await streamHoneybeeCompletion(
       {
         mode: prepared.itemMode,
         systemPrompt,
-        userPrompt: effectiveUserPrompt,
+        prompt: isRedirectContinuation ? undefined : prepared.prompt,
+        authorHandle,
         history: historyMessages,
         ragChunks,
         whiteboard: prepared.whiteboard,
+        redirect: isRedirectContinuation
+          ? { steer: prepared.prompt, byHandle: authorHandle }
+          : null,
       },
       {
-        onWaking: (message: string) => {
-          emitAndBroadcast("run:waking", { runId, message });
+        onWaking: () => {
+          emitAndBroadcast("run:waking", {
+            runId,
+            message: "Waking honeybeeAI GPU worker on Modal...",
+          });
         },
         onThinkToken: (delta: string) => {
           thinkingText += delta;
