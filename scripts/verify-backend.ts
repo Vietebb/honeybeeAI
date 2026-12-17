@@ -41,6 +41,20 @@ async function main() {
   assert.doesNotMatch(sql, /\bDROP\b|\bTRUNCATE\b/i, "Migration must be additive-only");
   assert.doesNotMatch(sql, /\bauth\.users\b/i, "Migration must never touch auth.users");
 
+  const v3MigrationPath = path.join(
+    root,
+    "supabase",
+    "migrations",
+    "20261218100001_honeybee_v3_guardrails.sql"
+  );
+  assert.ok(fs.existsSync(v3MigrationPath), "Missing v3 guardrails migration SQL file");
+  const v3Sql = fs.readFileSync(v3MigrationPath, "utf8");
+  assert.match(v3Sql, /hb_queue_items_prompt_len_check/i);
+  assert.match(v3Sql, /BETWEEN 1 AND 1200/i);
+  assert.match(v3Sql, /CREATE TABLE IF NOT EXISTS public\.hb_guardrail_policies\b/i);
+  assert.match(v3Sql, /ALTER TABLE public\.hb_guardrail_policies ENABLE ROW LEVEL SECURITY;/i);
+  assert.doesNotMatch(v3Sql, /\bauth\.users\b|\bbubble\b/i, "v3 migration must never touch auth.users or bubble");
+
   // 2. Verify all 11 API route files exist & dynamic routes await Promise params
   const expectedRoutes = [
     "src/app/api/health/route.ts",
@@ -77,17 +91,20 @@ async function main() {
   assert.equal(verifySessionToken(`${token}x`), null);
 
   // 4. Verify Zod validators
-  const { EnqueuePromptSchema, SessionLoginSchema } = await import(
+  const { EnqueuePromptSchema, RedirectRunSchema, SessionLoginSchema } = await import(
     "../src/lib/validators/honeybee"
   );
   assert.equal(SessionLoginSchema.safeParse({ handle: "olivia_99" }).success, true);
   assert.equal(SessionLoginSchema.safeParse({ handle: "x" }).success, false);
   assert.equal(EnqueuePromptSchema.safeParse({ prompt: "   " }).success, false);
-  assert.equal(EnqueuePromptSchema.safeParse({ prompt: "a".repeat(501) }).success, false);
+  assert.equal(EnqueuePromptSchema.safeParse({ prompt: "a".repeat(1200) }).success, true);
+  assert.equal(EnqueuePromptSchema.safeParse({ prompt: "a".repeat(1201) }).success, false);
   assert.equal(
     EnqueuePromptSchema.safeParse({ prompt: "Explain two pointers invariant", mode: "proof" }).success,
     true
   );
+  assert.equal(RedirectRunSchema.safeParse({ steer: "s".repeat(600) }).success, true);
+  assert.equal(RedirectRunSchema.safeParse({ steer: "s".repeat(601) }).success, false);
 
   // 5. Verify Telegram secret & parser
   const { verifyTelegramSecret, parseTelegramCommand } = await import(

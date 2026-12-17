@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { moderateUserPrompt } from "@/lib/ai/guardrail";
 import { requireSessionUser } from "@/lib/auth/session";
 import { abortActiveRoomRun, RoomRunnerError } from "@/lib/rooms/runner";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { RedirectRunSchema } from "@/lib/validators/honeybee";
 
 export async function POST(
@@ -28,6 +30,29 @@ export async function POST(
   }
 
   const { slug } = await context.params;
+  const supabase = getSupabaseAdmin();
+
+  const { data: room, error: roomError } = await supabase
+    .from("hb_rooms")
+    .select("id, slug, mode")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (roomError || !room) {
+    return NextResponse.json({ error: "Room not found" }, { status: 404 });
+  }
+
+  const verdict = await moderateUserPrompt(supabase, {
+    text: parsed.data.steer,
+    mode: room.mode,
+    kind: "redirect",
+  });
+  if (!verdict.allowed) {
+    return NextResponse.json(
+      { error: verdict.userMessage, guardrailCategory: verdict.category },
+      { status: 422 }
+    );
+  }
 
   try {
     const result = await abortActiveRoomRun({

@@ -35,7 +35,7 @@ export const EnqueuePromptSchema = z.object({
     .string()
     .trim()
     .min(1, "Prompt cannot be empty")
-    .max(500, "Prompt must be at most 500 characters"),
+    .max(1200, "Prompt must be at most 1200 characters"),
   mode: HoneybeeModeSchema.optional(),
 });
 
@@ -52,7 +52,7 @@ export const RedirectRunSchema = z.object({
     .string()
     .trim()
     .min(1, "Redirect steer cannot be empty")
-    .max(500, "Redirect steer must be at most 500 characters"),
+    .max(600, "Redirect steer must be at most 600 characters"),
   targetRunId: z.string().uuid("targetRunId must be a valid UUID").optional(),
 });
 
