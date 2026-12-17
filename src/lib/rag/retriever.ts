@@ -61,6 +61,12 @@ const GENERIC_QUERY_TOKENS = new Set([
   "three",
   "four",
   "five",
+  "first",
+  "consecutive",
+  "equal",
+  "equals",
+  "invariant",
+  "invariants",
   "sum",
   "sums",
   "number",
@@ -116,8 +122,18 @@ function hasWordMatch(text: string, token: string): boolean {
 interface ChunkQueryScore {
   rawScore: number;
   specificMatches: number;
+  strongMatches: number;
   phraseMatches: number;
   tokenCount: number;
+}
+
+function isStrongLexicalMatch(score: ChunkQueryScore): boolean {
+  return (
+    score.rawScore >= 3.5 &&
+    (score.phraseMatches > 0 ||
+      score.strongMatches >= 1 ||
+      score.specificMatches >= 3)
+  );
 }
 
 function scoreChunkAgainstQuery(
@@ -135,6 +151,7 @@ function scoreChunkAgainstQuery(
 
   let rawScore = 0;
   let specificMatches = 0;
+  let strongMatches = 0;
   let phraseMatches = 0;
 
   for (const token of tokens) {
@@ -144,19 +161,30 @@ function scoreChunkAgainstQuery(
 
     if (hasWordMatch(titleLower, token)) {
       rawScore += 4 * weight;
-      if (!isGeneric && !isSoft) specificMatches += 1;
+      if (!isGeneric && !isSoft) {
+        specificMatches += 1;
+        strongMatches += 1;
+      }
     }
     if (hasWordMatch(topicLower, token)) {
       rawScore += 3 * weight;
-      if (!isGeneric && !isSoft) specificMatches += 1;
+      if (!isGeneric && !isSoft) {
+        specificMatches += 1;
+        strongMatches += 1;
+      }
     }
     if (keywords.some((kw) => hasWordMatch(kw, token))) {
       rawScore += 3.5 * weight;
-      if (!isGeneric && !isSoft) specificMatches += 1;
+      if (!isGeneric && !isSoft) {
+        specificMatches += 1;
+        strongMatches += 1;
+      }
     }
     if (hasWordMatch(contentLower, token)) {
       rawScore += 1.5 * weight;
-      if (!isGeneric && !isSoft) specificMatches += 1;
+      if (!isGeneric && !isSoft) {
+        specificMatches += 1;
+      }
     }
   }
 
@@ -170,6 +198,7 @@ function scoreChunkAgainstQuery(
   return {
     rawScore,
     specificMatches,
+    strongMatches,
     phraseMatches,
     tokenCount: tokens.length,
   };
@@ -251,10 +280,7 @@ export function rankSeedChunksByQuery(
   const scored = domainEntries
     .map((entry, idx) => {
       const score = scoreChunkAgainstQuery(entry, cleanQuery);
-      if (
-        score.rawScore < 3 ||
-        (score.specificMatches === 0 && score.phraseMatches === 0)
-      ) {
+      if (!isStrongLexicalMatch(score)) {
         return null;
       }
 
@@ -453,19 +479,10 @@ export async function retrieveKnowledge(
       );
       const filtered = mapped.filter((chunk) => {
         const lexical = scoreChunkAgainstQuery(chunk, cleanQuery);
-        const hasLexical =
-          lexical.rawScore >= 3 &&
-          (lexical.specificMatches > 0 || lexical.phraseMatches > 0);
-        if (hasLexical) {
+        if (isStrongLexicalMatch(lexical)) {
           return true;
         }
-        if (
-          chunk.similarity >= 0.25 &&
-          (lexical.specificMatches > 0 || lexical.phraseMatches > 0)
-        ) {
-          return true;
-        }
-        if (queryEmbedding !== null && chunk.similarity >= 0.35) {
+        if (queryEmbedding !== null && chunk.similarity >= 0.45) {
           return true;
         }
         return false;

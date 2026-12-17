@@ -194,6 +194,7 @@ describe("Prompts & Redirect Builder", () => {
     expect(proofPrompt).toContain("ABSOLUTE ZERO-CODE RULE");
     expect(proofPrompt).toContain("$...$");
     expect(proofPrompt).toContain("$$...$$");
+    expect(proofPrompt).toContain("inline in Markdown ([Title](url))");
     expect(proofPrompt).toContain("l <= i* < j* <= r");
     expect(proofPrompt).toContain(cpChunk.sourceUrl!);
 
@@ -210,6 +211,7 @@ describe("Prompts & Redirect Builder", () => {
     expect(steer).toContain("@sam");
     expect(steer).not.toContain("@@sam");
     expect(steer).toContain("Simpler intuition");
+    expect(steer).toContain("Acknowledge the redirect in one brief clause and NEVER stop there");
 
     const msgs = buildRoomMessages({
       systemPrompt: "sys",
@@ -619,5 +621,186 @@ describe("RAG Seed Corpus & Retriever", () => {
       matchCount: 4,
     });
     expect(unmatchedRpc).toEqual([]);
+  });
+
+  it("blocks RPC lexical bypass so pure-math proofs drop Prefix Sums, Two Pointers, Binary Search, and Coin Change noise", async () => {
+    const mathInduction = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Mathematical Induction & Sum of Consecutive Odd Numbers")
+    )!;
+    const prefixSums = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Prefix Sums & Algebraic Cancellation")
+    )!;
+    const twoPointers = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Two Pointers — Monotonic Elimination")
+    )!;
+    const binarySearch = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Binary Search & Search on Answer")
+    )!;
+    const coinChange = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Coin Change & Counting vs. Optimization DP")
+    )!;
+    const modularArithmetic = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Modular Arithmetic & Parity Invariants")
+    )!;
+    const pigeonhole = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Pigeonhole Principle & Extremal Arguments")
+    )!;
+
+    const rpcBypassAdmin = {
+      from() {
+        return {
+          select: async () => ({
+            data: HONEYBEE_SEED_CORPUS.map((e, i) => ({
+              id: `seed-${i}`,
+              domain: e.domain,
+              title: e.title,
+            })),
+            error: null,
+          }),
+        };
+      },
+      async rpc(_fn: string, params: Record<string, unknown>) {
+        const q = String(params.p_query_text ?? "").toLowerCase();
+
+        if (q.includes("consecutive odd")) {
+          return {
+            data: [
+              {
+                id: "math-odd",
+                domain: mathInduction.domain,
+                title: mathInduction.title,
+                topic: mathInduction.topic,
+                content: mathInduction.content,
+                source_url: mathInduction.sourceUrl,
+                metadata: mathInduction.metadata,
+                similarity: 0.69,
+              },
+              {
+                id: "cp-prefix",
+                domain: prefixSums.domain,
+                title: prefixSums.title,
+                topic: prefixSums.topic,
+                content: prefixSums.content,
+                source_url: prefixSums.sourceUrl,
+                metadata: prefixSums.metadata,
+                similarity: 0.31,
+              },
+              {
+                id: "cp-two-ptr",
+                domain: twoPointers.domain,
+                title: twoPointers.title,
+                topic: twoPointers.topic,
+                content: twoPointers.content,
+                source_url: twoPointers.sourceUrl,
+                metadata: twoPointers.metadata,
+                similarity: 0.35,
+              },
+            ],
+            error: null,
+          };
+        }
+
+        if (q.includes("modular arithmetic")) {
+          return {
+            data: [
+              {
+                id: "math-mod",
+                domain: modularArithmetic.domain,
+                title: modularArithmetic.title,
+                topic: modularArithmetic.topic,
+                content: modularArithmetic.content,
+                source_url: modularArithmetic.sourceUrl,
+                metadata: modularArithmetic.metadata,
+                similarity: 0.66,
+              },
+              {
+                id: "cp-bs",
+                domain: binarySearch.domain,
+                title: binarySearch.title,
+                topic: binarySearch.topic,
+                content: binarySearch.content,
+                source_url: binarySearch.sourceUrl,
+                metadata: binarySearch.metadata,
+                similarity: 0.36,
+              },
+              {
+                id: "cp-coin",
+                domain: coinChange.domain,
+                title: coinChange.title,
+                topic: coinChange.topic,
+                content: coinChange.content,
+                source_url: coinChange.sourceUrl,
+                metadata: coinChange.metadata,
+                similarity: 0.29,
+              },
+            ],
+            error: null,
+          };
+        }
+
+        return {
+          data: [
+            {
+              id: "math-pigeonhole",
+              domain: pigeonhole.domain,
+              title: pigeonhole.title,
+              topic: pigeonhole.topic,
+              content: pigeonhole.content,
+              source_url: pigeonhole.sourceUrl,
+              metadata: pigeonhole.metadata,
+              similarity: 0.68,
+            },
+            {
+              id: "cp-bs",
+              domain: binarySearch.domain,
+              title: binarySearch.title,
+              topic: binarySearch.topic,
+              content: binarySearch.content,
+              source_url: binarySearch.sourceUrl,
+              metadata: binarySearch.metadata,
+              similarity: 0.34,
+            },
+            {
+              id: "cp-coin",
+              domain: coinChange.domain,
+              title: coinChange.title,
+              topic: coinChange.topic,
+              content: coinChange.content,
+              source_url: coinChange.sourceUrl,
+              metadata: coinChange.metadata,
+              similarity: 0.27,
+            },
+          ],
+          error: null,
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const oddProofChunks = await retrieveKnowledge(rpcBypassAdmin, {
+      domain: "cp_math",
+      query: "Prove the sum of the first k consecutive odd natural numbers starting from 1 equals k^2",
+      matchCount: 4,
+    });
+    expect(oddProofChunks).toHaveLength(1);
+    expect(oddProofChunks[0]?.title).toContain("Mathematical Induction");
+    expect(oddProofChunks.some((c) => c.sourceUrl?.includes("youtube.com"))).toBe(false);
+
+    const modParityChunks = await retrieveKnowledge(rpcBypassAdmin, {
+      domain: "cp_math",
+      query: "Modular arithmetic parity invariant replace a b with abs(a-b)",
+      matchCount: 4,
+    });
+    expect(modParityChunks).toHaveLength(1);
+    expect(modParityChunks[0]?.title).toContain("Modular Arithmetic");
+    expect(modParityChunks.some((c) => /Binary Search|Coin Change/i.test(c.title))).toBe(false);
+
+    const pigeonholeChunks = await retrieveKnowledge(rpcBypassAdmin, {
+      domain: "cp_math",
+      query: "Pigeonhole Principle n+1 integers same remainder mod n",
+      matchCount: 4,
+    });
+    expect(pigeonholeChunks).toHaveLength(1);
+    expect(pigeonholeChunks[0]?.title).toContain("Pigeonhole Principle");
+    expect(pigeonholeChunks.some((c) => /Binary Search|Coin Change/i.test(c.title))).toBe(false);
   });
 });

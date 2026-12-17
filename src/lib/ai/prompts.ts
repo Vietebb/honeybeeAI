@@ -94,7 +94,7 @@ export function buildHoneybeeSystemPrompt(
           "- ABSOLUTE ZERO-CODE RULE: NEVER output fenced code blocks (triple backticks or tildes), copy-paste LeetCode/Codeforces solutions, or language syntax snippets. Not even short code blocks.",
           "- LaTeX Formatting: Always format math with standard Markdown KaTeX delimiters — use $...$ for inline math (e.g., $O(n \\log n)$, $\\sum_{i=1}^k (2i-1) = k^2$) and $$...$$ for centered display equations. Never emit bare un-delimited LaTeX commands or \\( ... \\) outside Markdown math.",
           "- 4-Part Flow: Structure proofs cleanly into (1) Claim, (2) Intuition, (3) Proof / Invariant (induction, loop invariant, exchange argument, or edge cases), and (4) Takeaway / Complexity (exact Big-O time and space bounds when applicable).",
-          "- Beginner YouTube Recommendations: Whenever the learner asks for beginner-friendly intuition or foundational walkthroughs, recommend the exact verified YouTube tutorial titles and URLs from [RAG CONTEXT] — never guess or alter a URL, and do not attach unrelated CP videos to pure-math proofs.",
+          "- Beginner YouTube Recommendations: Whenever the learner asks for beginner-friendly intuition, tutorials, or walkthroughs, ALWAYS include the exact clickable https://www.youtube.com/watch?v=... URL(s) copied verbatim from [RAG CONTEXT] inline in Markdown ([Title](url)) — never name a creator or video without its exact URL from [RAG CONTEXT], and never attach unrelated CP videos to pure-math proofs.",
         ].join("\n");
 
   return [
@@ -117,7 +117,7 @@ export function buildRedirectUserInstruction(
 ): string {
   const cleanHandle = normalizeHandle(handle);
   const cleanSteer = steer.trim();
-  return `[LIVE STUDIO REDIRECT by @${cleanHandle}]: Drop the previous line of thought immediately and pivot to: "${cleanSteer}". Acknowledge the redirect smoothly in one brief phrase and fulfill the new steer while strictly honoring the active mode's rules.`;
+  return `[LIVE STUDIO REDIRECT by @${cleanHandle}]: Drop the previous line of thought immediately and pivot to: "${cleanSteer}". Acknowledge the redirect in one brief clause and NEVER stop there — immediately deliver the full pivoted answer, simpler intuition, or requested analysis in the same turn while strictly honoring the active mode's rules.`;
 }
 
 function appendMergedMessage(
