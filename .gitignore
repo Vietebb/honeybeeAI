@@ -12,3 +12,4 @@ __pycache__/
 *.log
 next-env.d.ts
 *.tsbuildinfo
+.vercel
