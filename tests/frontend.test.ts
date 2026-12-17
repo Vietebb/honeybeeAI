@@ -553,6 +553,162 @@ describe("studioReducer", () => {
     );
     expect(state.queue.find((q) => q.id === "q-steer-1")?.status).toBe("done");
   });
+
+  it("never clobbers a richer streaming or just-completed message on stale HYDRATE_SUCCESS", () => {
+    let state = studioReducer(initialStudioState, {
+      type: "HYDRATE_SUCCESS",
+      payload: makeSnapshot(),
+    });
+
+    // 1. Start a live run and accumulate streaming thinking + answer tokens
+    state = studioReducer(state, {
+      type: "RUN_STARTED",
+      payload: {
+        runId: "run-live-1",
+        queueItemId: "q-high",
+        messageId: "msg-a-live",
+        userMessageId: "msg-u-live",
+        mode: "proof",
+        authorHandle: "tester",
+        prompt: "Prove two-pointer monotonicity",
+      },
+    });
+    state = studioReducer(state, {
+      type: "TOKEN_THINK",
+      payload: {
+        runId: "run-live-1",
+        messageId: "msg-a-live",
+        delta: "Compare left and right heights carefully.",
+      },
+    });
+    state = studioReducer(state, {
+      type: "TOKEN_ANSWER",
+      payload: {
+        runId: "run-live-1",
+        messageId: "msg-a-live",
+        delta: "Advancing the taller wall can never improve the limiting height.",
+      },
+    });
+
+    // 2. Stale mid-stream DB snapshot arrives with empty streaming assistant row
+    const staleMidStreamSnapshot: RoomSnapshot = {
+      ...makeSnapshot(),
+      room: {
+        ...makeSnapshot().room,
+        activeRunId: "run-live-1",
+        mode: "proof",
+      },
+      messages: [
+        {
+          id: "msg-u-live",
+          roomId: "room-1",
+          queueItemId: "q-high",
+          authorHandle: "tester",
+          role: "user",
+          mode: "proof",
+          thinkingText: null,
+          answerText: "Prove two-pointer monotonicity",
+          status: "completed",
+          ragCitations: [],
+          createdAt: "2026-12-17T18:01:00.000Z",
+          updatedAt: "2026-12-17T18:01:00.000Z",
+        },
+        {
+          id: "msg-a-live",
+          roomId: "room-1",
+          queueItemId: "q-high",
+          authorHandle: "honeybeeAI",
+          role: "assistant",
+          mode: "proof",
+          thinkingText: "",
+          answerText: "",
+          status: "streaming",
+          ragCitations: [],
+          createdAt: "2026-12-17T18:01:01.000Z",
+          updatedAt: "2026-12-17T18:01:01.000Z",
+        },
+      ],
+    };
+
+    state = studioReducer(state, {
+      type: "HYDRATE_SUCCESS",
+      payload: staleMidStreamSnapshot,
+    });
+
+    const streamingAssistant = state.messages.find(
+      (m) => m.id === "msg-a-live"
+    );
+    expect(streamingAssistant?.status).toBe("streaming");
+    expect(streamingAssistant?.thinkingText).toBe(
+      "Compare left and right heights carefully."
+    );
+    expect(streamingAssistant?.answerText).toBe(
+      "Advancing the taller wall can never improve the limiting height."
+    );
+
+    // 3. Local SSE stream completes with citations
+    state = studioReducer(state, {
+      type: "RUN_DONE",
+      payload: {
+        runId: "run-live-1",
+        messageId: "msg-a-live",
+        whiteboard: {
+          topic: "Two Pointers",
+          invariants: ["Shorter wall bounds area"],
+          lyricMotifs: [],
+          rollingSummary: "Proved greedy two-pointer elimination",
+          citations: [],
+        },
+        citations: [
+          {
+            id: "cit-1",
+            domain: "cp_math",
+            title: "Two Pointers Invariant",
+            topic: "Greedy",
+            sourceUrl: "https://www.youtube.com/watch?v=example",
+            similarity: 0.92,
+          },
+        ],
+      },
+    });
+
+    // 4. Stale DB snapshot taken before persistence arrives right after RUN_DONE
+    state = studioReducer(state, {
+      type: "HYDRATE_SUCCESS",
+      payload: staleMidStreamSnapshot,
+    });
+
+    const completedAssistant = state.messages.find(
+      (m) => m.id === "msg-a-live"
+    );
+    expect(completedAssistant?.status).toBe("completed");
+    expect(completedAssistant?.thinkingText).toBe(
+      "Compare left and right heights carefully."
+    );
+    expect(completedAssistant?.answerText).toBe(
+      "Advancing the taller wall can never improve the limiting height."
+    );
+    expect(completedAssistant?.ragCitations).toHaveLength(1);
+    expect(state.room?.activeRunId).toBeNull();
+
+    // 5. Navigating to a different room replaces messages cleanly
+    const otherRoomSnapshot: RoomSnapshot = {
+      ...makeSnapshot(),
+      room: {
+        ...makeSnapshot().room,
+        id: "room-2",
+        slug: "other-stage",
+        title: "Other Stage",
+      },
+      messages: [],
+    };
+    const otherRoomState = studioReducer(state, {
+      type: "HYDRATE_SUCCESS",
+      payload: otherRoomSnapshot,
+    });
+    expect(otherRoomState.room?.id).toBe("room-2");
+    expect(otherRoomState.messages).toEqual([]);
+  });
 });
 
 describe("supabase browser client fallback", () => {

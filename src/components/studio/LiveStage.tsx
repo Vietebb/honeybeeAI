@@ -299,11 +299,30 @@ export function LiveStage({
   onRetryRun,
   onDismissError,
 }: LiveStageProps) {
-  const scrollEndRef = useRef<HTMLDivElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const isNearBottomRef = useRef(true);
+  const prevMessageCountRef = useRef(messages.length);
+
+  const lastMessage = messages[messages.length - 1];
+  const lastMessageProgress = lastMessage
+    ? `${lastMessage.id}:${lastMessage.status}:${lastMessage.thinkingText?.length ?? 0}:${lastMessage.answerText.length}`
+    : "empty";
 
   useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, wakingMessage]);
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    const messageAdded = messages.length > prevMessageCountRef.current;
+    prevMessageCountRef.current = messages.length;
+
+    if (messageAdded || wakingMessage) {
+      isNearBottomRef.current = true;
+    }
+
+    if (isNearBottomRef.current) {
+      container.scrollTop = container.scrollHeight;
+    }
+  }, [messages.length, wakingMessage, lastMessageProgress]);
 
   return (
     <main
@@ -364,7 +383,17 @@ export function LiveStage({
       )}
 
       {/* Scrollable Stage Body */}
-      <div className="studio-scrollbar flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+      <div
+        ref={scrollContainerRef}
+        onScroll={() => {
+          const el = scrollContainerRef.current;
+          if (!el) return;
+          const distanceFromBottom =
+            el.scrollHeight - el.scrollTop - el.clientHeight;
+          isNearBottomRef.current = distanceFromBottom < 120;
+        }}
+        className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6"
+      >
         {isHydrating ? (
           <div className="space-y-4" aria-label="Loading room">
             <div className="h-6 w-48 animate-pulse rounded bg-elevated" />
@@ -537,7 +566,6 @@ export function LiveStage({
                 </article>
               );
             })}
-            <div ref={scrollEndRef} />
           </div>
         )}
       </div>

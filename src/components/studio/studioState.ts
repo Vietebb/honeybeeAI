@@ -153,6 +153,73 @@ export type StudioAction =
   | { type: "RUN_ERROR"; payload: RunErrorEvent }
   | { type: "CLEAR_STREAM_ERROR" };
 
+function isTerminalMessageStatus(status: RoomMessage["status"]): boolean {
+  return status === "completed" || status === "redirected" || status === "error";
+}
+
+function mergeHydratedMessages(
+  existing: RoomMessage[],
+  incoming: RoomMessage[],
+  roomId: string
+): { messages: RoomMessage[]; preservedTerminalOverStaleStreaming: boolean } {
+  const existingById = new Map(existing.map((m) => [m.id, m]));
+  const incomingIds = new Set<string>();
+  let preservedTerminalOverStaleStreaming = false;
+
+  const merged = incoming.map((remote) => {
+    incomingIds.add(remote.id);
+    const local = existingById.get(remote.id);
+    if (!local) return remote;
+
+    const localThinking = local.thinkingText ?? "";
+    const remoteThinking = remote.thinkingText ?? "";
+    const localAnswer = local.answerText ?? "";
+    const remoteAnswer = remote.answerText ?? "";
+
+    const localAheadStatus =
+      isTerminalMessageStatus(local.status) && remote.status === "streaming";
+    const localRicherThinking = localThinking.length > remoteThinking.length;
+    const localRicherAnswer = localAnswer.length > remoteAnswer.length;
+    const localRicherCitations =
+      local.ragCitations.length > remote.ragCitations.length;
+
+    if (localAheadStatus) {
+      preservedTerminalOverStaleStreaming = true;
+    }
+
+    if (
+      !localAheadStatus &&
+      !localRicherThinking &&
+      !localRicherAnswer &&
+      !localRicherCitations
+    ) {
+      return remote;
+    }
+
+    return {
+      ...remote,
+      thinkingText: localRicherThinking
+        ? local.thinkingText
+        : remote.thinkingText,
+      answerText: localRicherAnswer ? local.answerText : remote.answerText,
+      status: localAheadStatus ? local.status : remote.status,
+      ragCitations: localRicherCitations
+        ? local.ragCitations
+        : remote.ragCitations,
+      updatedAt: localAheadStatus ? local.updatedAt : remote.updatedAt,
+    };
+  });
+
+  // Preserve local messages for the same room that haven't appeared in a stale snapshot yet
+  for (const local of existing) {
+    if (local.roomId === roomId && !incomingIds.has(local.id)) {
+      merged.push(local);
+    }
+  }
+
+  return { messages: merged, preservedTerminalOverStaleStreaming };
+}
+
 export function studioReducer(
   state: StudioState,
   action: StudioAction
@@ -163,10 +230,39 @@ export function studioReducer(
 
     case "HYDRATE_SUCCESS": {
       const { room, messages, queue, viewer } = action.payload;
+      const isSameRoom = !state.room || state.room.id === room.id;
+
+      if (!isSameRoom) {
+        return {
+          ...state,
+          room,
+          messages,
+          queue: sortQueueItems(queue),
+          viewer,
+          isHydrating: false,
+          loadError: null,
+        };
+      }
+
+      const {
+        messages: mergedMessages,
+        preservedTerminalOverStaleStreaming,
+      } = mergeHydratedMessages(state.messages, messages, room.id);
+
+      const hasActiveStreamingMessage = mergedMessages.some(
+        (m) => m.status === "streaming"
+      );
+      const nextRoom: RoomDetail =
+        preservedTerminalOverStaleStreaming &&
+        !hasActiveStreamingMessage &&
+        state.room?.activeRunId === null
+          ? { ...room, activeRunId: null }
+          : room;
+
       return {
         ...state,
-        room,
-        messages,
+        room: nextRoom,
+        messages: mergedMessages,
         queue: sortQueueItems(queue),
         viewer,
         isHydrating: false,

@@ -99,6 +99,10 @@ export function StudioShell({ slug }: StudioShellProps) {
           );
         }
         const snapshot = (await res.json()) as RoomSnapshot;
+        if (silent && sseActiveRef.current) {
+          dispatch({ type: "QUEUE_SYNC", payload: { queue: snapshot.queue } });
+          return;
+        }
         dispatch({ type: "HYDRATE_SUCCESS", payload: snapshot });
       } catch (err) {
         if (!silent) {
@@ -114,6 +118,22 @@ export function StudioShell({ slug }: StudioShellProps) {
     },
     [slug]
   );
+
+  const refreshQueueOnly = useCallback(async () => {
+    const token = runTokenRef.current;
+    try {
+      const res = await fetch(`/api/rooms/${encodeURIComponent(slug)}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const snapshot = (await res.json()) as RoomSnapshot;
+      if (sseActiveRef.current && runTokenRef.current === token) {
+        dispatch({ type: "QUEUE_SYNC", payload: { queue: snapshot.queue } });
+      }
+    } catch {
+      // Non-fatal background queue sync; terminal run event or next sync reconciles.
+    }
+  }, [slug]);
 
   useEffect(() => {
     void hydrateRoom(false);
@@ -162,6 +182,8 @@ export function StudioShell({ slug }: StudioShellProps) {
       onQueueUpdated: (payload) => {
         if (payload.queue || payload.item || payload.queueItemId) {
           dispatch({ type: "QUEUE_SYNC", payload });
+        } else if (sseActiveRef.current) {
+          void refreshQueueOnly();
         } else {
           void hydrateRoom(true);
         }
@@ -182,7 +204,7 @@ export function StudioShell({ slug }: StudioShellProps) {
       sub.unsubscribe();
       channelRef.current = null;
     };
-  }, [slug, hydrateRoom]);
+  }, [slug, hydrateRoom, refreshQueueOnly]);
 
   useEffect(() => {
     channelRef.current?.updateHandle(state.viewer?.handle ?? null);
@@ -650,7 +672,7 @@ export function StudioShell({ slug }: StudioShellProps) {
     state.queue.some((q) => q.status === "queued");
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink-primary">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink-primary md:h-screen md:overflow-hidden">
       <StudioHeader
         room={state.room}
         viewer={state.viewer}
@@ -666,9 +688,9 @@ export function StudioShell({ slug }: StudioShellProps) {
       />
 
       {/* Responsive 3-Zone Studio Grid */}
-      <div className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col p-3 pb-20 sm:p-4 md:grid md:h-[calc(100vh-68px)] md:grid-cols-[minmax(0,1fr)_300px] md:gap-4 md:pb-4 xl:grid-cols-[260px_minmax(0,1fr)_320px]">
+      <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col p-3 pb-20 sm:p-4 md:grid md:h-[calc(100vh-68px)] md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-hidden md:pb-4 xl:grid-cols-[260px_minmax(0,1fr)_320px]">
         {/* Left Zone (Desktop xl): Whiteboard & Mic Rail */}
-        <div className="hidden min-h-0 xl:block">
+        <div className="hidden min-h-0 overflow-hidden xl:block">
           <WhiteboardRail
             room={state.room}
             viewer={state.viewer}
@@ -679,7 +701,8 @@ export function StudioShell({ slug }: StudioShellProps) {
         </div>
 
         {/* Center Zone: Live Stage + Redirect Dock */}
-        <div
+        <section
+          aria-label="Live Stage and Redirect Dock"
           className={cn(
             "min-h-0 min-w-0 flex-col overflow-hidden rounded-xl",
             mobileTab === "stage" ? "flex flex-1" : "hidden md:flex"
@@ -703,21 +726,23 @@ export function StudioShell({ slug }: StudioShellProps) {
             }}
             onDismissError={() => dispatch({ type: "CLEAR_STREAM_ERROR" })}
           />
-          <RedirectDock
-            mode={state.room?.mode ?? "lyric"}
-            isStreaming={isStreaming}
-            steerDraft={steerDraft}
-            isRedirectPending={isRedirectPending}
-            redirectError={redirectError}
-            onChangeSteerDraft={setSteerDraft}
-            onSubmitRedirect={handleSubmitRedirect}
-          />
-        </div>
+          <div className="shrink-0">
+            <RedirectDock
+              mode={state.room?.mode ?? "lyric"}
+              isStreaming={isStreaming}
+              steerDraft={steerDraft}
+              isRedirectPending={isRedirectPending}
+              redirectError={redirectError}
+              onChangeSteerDraft={setSteerDraft}
+              onSubmitRedirect={handleSubmitRedirect}
+            />
+          </div>
+        </section>
 
         {/* Right Zone (Desktop xl shows Queue directly; Tablet md toggles Queue / Board; Mobile uses bottom tabs) */}
         <div
           className={cn(
-            "min-h-0 flex-col",
+            "min-h-0 flex-col overflow-hidden",
             mobileTab === "queue" || mobileTab === "board"
               ? "flex flex-1"
               : "hidden md:flex"
