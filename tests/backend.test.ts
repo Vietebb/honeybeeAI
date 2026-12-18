@@ -1632,3 +1632,220 @@ describe("v3 1200-Char Prompt Limit & Guardrail Wiring", () => {
     expect(db.queueItems).toHaveLength(0);
   });
 });
+
+describe("v5 Olivia Track Detector & Free Apple Music Search API", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("catalogs 45+ Olivia Rodrigo tracks and detects mentioned tracks in order while ignoring unstyled common words", async () => {
+    const { OLIVIA_CATALOG, detectMentionedOliviaTracks } = await import(
+      "@/lib/music/olivia-tracks"
+    );
+
+    expect(OLIVIA_CATALOG.length).toBeGreaterThanOrEqual(45);
+
+    // Ordered detection + cap at 3 deduplicated tracks
+    const ordered = detectMentionedOliviaTracks(
+      "Start with *vampire*, compare the bridge to drivers license, revisit vampire again, and close with hope ur ok and brutal."
+    );
+    expect(ordered).toEqual(["vampire", "drivers license", "hope ur ok"]);
+
+    // Plain English common words do NOT trigger false positives
+    expect(
+      detectMentionedOliviaTracks(
+        "It makes the breakup feel happier and less complicated over time, with logical expectations and a stranger in purple."
+      )
+    ).toEqual([]);
+
+    // Quoted / italicized / backticked common-word tracks DO match
+    expect(
+      detectMentionedOliviaTracks(
+        'Compare *less* with "Less", \'purple\', and `happier` in her catalog.'
+      )
+    ).toEqual(["Less", "Purple", "happier"]);
+
+    // Citation presence unlocks unstyled common-word match and provides fallback when answer omits title
+    expect(
+      detectMentionedOliviaTracks("Notice how less feels so restrained in the chorus.", [
+        { title: "Less — you seem pretty sad for a girl so in love" },
+      ])
+    ).toEqual(["Less"]);
+
+    expect(
+      detectMentionedOliviaTracks("That quiet piano bridge hits hardest right before the outro.", [
+        { title: "Honeybee (Track 3)" },
+      ])
+    ).toEqual(["Honeybee"]);
+
+    // Punctuation variations
+    expect(
+      detectMentionedOliviaTracks("She flips the hook in bad idea right and get him back.")
+    ).toEqual(["bad idea right?", "get him back!"]);
+  });
+
+  it("enforces strict Olivia Rodrigo artist and title matching without partial-word collisions", async () => {
+    const { isStrictOliviaMatch } = await import("@/lib/music/olivia-tracks");
+
+    expect(isStrictOliviaMatch("vampire", "vampire", "Olivia Rodrigo")).toBe(true);
+    expect(
+      isStrictOliviaMatch(
+        "Can't Catch Me Now",
+        "Can't Catch Me Now (from The Hunger Games: The Ballad of Songbirds & Snakes)",
+        "Olivia Rodrigo"
+      )
+    ).toBe(true);
+    expect(isStrictOliviaMatch("vampire", "vampire - Live", "Olivia Rodrigo")).toBe(true);
+    expect(isStrictOliviaMatch("Honeybee", "Honeybee", "Steam Powered Giraffe")).toBe(false);
+    expect(isStrictOliviaMatch("The Cure", "The Cure", "Lady Gaga")).toBe(false);
+    expect(isStrictOliviaMatch("Less", "Lesson", "Olivia Rodrigo")).toBe(false);
+  });
+
+  it("handles GET /api/music/search for ?track= and ?q=&oliviaOnly=1 with mocked fetch", async () => {
+    const { GET } = await import("@/app/api/music/search/route");
+
+    // Mode 1: ?track=vampire
+    const fetchTrackMock = vi.fn(async (_url: RequestInfo | URL) =>
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              trackId: 9001,
+              trackName: "Vampire",
+              artistName: "Random Cover Band",
+              collectionName: "Pop Covers",
+              primaryGenreName: "Pop",
+              artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/cover/100x100bb.jpg",
+              previewUrl: "https://audio-ssl.itunes.apple.com/cover-vampire.m4a",
+              trackViewUrl: "https://music.apple.com/us/album/cover-vampire",
+              trackTimeMillis: 210000,
+            },
+            {
+              trackId: 1694386829,
+              trackName: "vampire",
+              artistName: "Olivia Rodrigo",
+              collectionName: "GUTS",
+              primaryGenreName: "Pop",
+              artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/guts/100x100bb.jpg",
+              previewUrl: "https://audio-ssl.itunes.apple.com/olivia-vampire.m4a",
+              trackViewUrl: "https://music.apple.com/us/album/vampire/1694386829",
+              trackTimeMillis: 219724,
+            },
+            {
+              trackId: 1694386829,
+              trackName: "vampire",
+              artistName: "Olivia Rodrigo",
+              collectionName: "GUTS",
+              primaryGenreName: "Pop",
+              artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/guts/100x100bb.jpg",
+              previewUrl: "https://audio-ssl.itunes.apple.com/olivia-vampire.m4a",
+              trackViewUrl: "https://music.apple.com/us/album/vampire/1694386829",
+              trackTimeMillis: 219724,
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchTrackMock);
+
+    const trackRes = await GET(new Request("http://localhost:3000/api/music/search?track=vampire"));
+    expect(trackRes.status).toBe(200);
+    expect(trackRes.headers.get("cache-control")).toContain("s-maxage=3600");
+    const trackBody = (await trackRes.json()) as {
+      track: {
+        trackId: number;
+        song: string;
+        artist: string;
+        artworkUrl: string | null;
+        previewUrl: string | null;
+        appleMusicUrl: string | null;
+        durationMs: number | null;
+      } | null;
+      tracks: Array<{ trackId: number }>;
+    };
+    expect(trackBody.track).not.toBeNull();
+    expect(trackBody.track?.artist).toBe("Olivia Rodrigo");
+    expect(trackBody.track?.previewUrl).toBe("https://audio-ssl.itunes.apple.com/olivia-vampire.m4a");
+    expect(trackBody.track?.artworkUrl).toBe(
+      "https://is1-ssl.mzstatic.com/image/thumb/guts/300x300bb.jpg"
+    );
+    expect(trackBody.track?.appleMusicUrl).toBe(
+      "https://music.apple.com/us/album/vampire/1694386829"
+    );
+    expect(trackBody.track?.durationMs).toBe(219724);
+    expect(trackBody.tracks).toHaveLength(1);
+    expect(String(fetchTrackMock.mock.calls[0]?.[0])).toContain(
+      "term=Olivia%20Rodrigo%20vampire&entity=song&limit=10"
+    );
+
+    // Mode 2: ?q=drivers+license&oliviaOnly=1
+    const fetchSearchMock = vi.fn(async (_url: RequestInfo | URL) =>
+      new Response(
+        JSON.stringify({
+          results: [
+            {
+              trackId: 1556665101,
+              trackName: "drivers license",
+              artistName: "Olivia Rodrigo",
+              collectionName: "SOUR",
+              primaryGenreName: "Pop",
+              artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/sour/100x100bb.jpg",
+              previewUrl: "https://audio-ssl.itunes.apple.com/olivia-drivers-license.m4a",
+              trackViewUrl: "https://music.apple.com/us/album/drivers-license/1556665101",
+              trackTimeMillis: 242014,
+            },
+            {
+              trackId: 999999,
+              trackName: "drivers license (Karaoke)",
+              artistName: "Karaoke Stars",
+              collectionName: "Karaoke",
+              primaryGenreName: "Pop",
+              artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/k/100x100bb.jpg",
+              previewUrl: "https://audio-ssl.itunes.apple.com/karaoke.m4a",
+            },
+            {
+              trackId: 888888,
+              trackName: "drivers license (No Preview)",
+              artistName: "Olivia Rodrigo",
+              collectionName: "SOUR",
+              primaryGenreName: "Pop",
+              artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/sour/100x100bb.jpg",
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      )
+    );
+    vi.stubGlobal("fetch", fetchSearchMock);
+
+    const searchRes = await GET(
+      new Request("http://localhost:3000/api/music/search?q=drivers+license&oliviaOnly=1")
+    );
+    expect(searchRes.status).toBe(200);
+    const searchBody = (await searchRes.json()) as {
+      tracks: Array<{ trackId: number; song: string; artist: string; artworkUrl: string | null }>;
+    };
+    expect(searchBody.tracks).toHaveLength(1);
+    expect(searchBody.tracks[0].trackId).toBe(1556665101);
+    expect(searchBody.tracks[0].artworkUrl).toContain("300x300bb");
+    expect(String(fetchSearchMock.mock.calls[0]?.[0])).toContain(
+      "Olivia%20Rodrigo%20drivers%20license"
+    );
+
+    // Short query without browse=1 returns empty tracks without calling fetch
+    const emptyRes = await GET(new Request("http://localhost:3000/api/music/search?q=a"));
+    expect(emptyRes.status).toBe(200);
+    expect(await emptyRes.json()).toEqual({ tracks: [] });
+    expect(fetchSearchMock).toHaveBeenCalledTimes(1);
+
+    // Upstream error returns 502 cleanly
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("Upstream error", { status: 503 }))
+    );
+    const errRes = await GET(new Request("http://localhost:3000/api/music/search?track=vampire"));
+    expect(errRes.status).toBe(502);
+  });
+});

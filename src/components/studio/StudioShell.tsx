@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { ListOrdered, Radio } from "lucide-react";
+import { ListOrdered, Music2, Pause, Play, Radio, X } from "lucide-react";
+import {
+  detectMentionedOliviaTracks,
+  type MusicTrackResult,
+} from "@/lib/music/olivia-tracks";
 import {
   subscribeToRoomChannel,
   type RoomChannelSubscription,
@@ -10,9 +14,11 @@ import { cn } from "@/lib/utils";
 import { CreateRoomModal } from "./CreateRoomModal";
 import { HandleAuthModal } from "./HandleAuthModal";
 import { LiveStage } from "./LiveStage";
+import { MusicPreviewDrawer } from "./MusicPreviewDrawer";
 import { QueuePanel } from "./QueuePanel";
 import { RedirectDock } from "./RedirectDock";
 import { StudioHeader } from "./StudioHeader";
+import { formatTrackTime, useMusicPlayer } from "./useMusicPlayer";
 import {
   createSseBufferParser,
   initialStudioState,
@@ -66,10 +72,17 @@ export function StudioShell({
   const [isHandoffPending, setIsHandoffPending] = useState(false);
   const [handoffError, setHandoffError] = useState<string | null>(null);
 
-  // Modals
+  // Modals & Music Drawer
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [isCreateRoomOpen, setIsCreateRoomOpen] = useState(false);
+  const [isMusicDrawerOpen, setIsMusicDrawerOpen] = useState(false);
+  const [suggestedTracks, setSuggestedTracks] = useState<MusicTrackResult[]>([]);
+
+  const musicPlayer = useMusicPlayer();
+  const trackLookupCacheRef = useRef<Map<string, MusicTrackResult | null>>(
+    new Map()
+  );
 
   const clientIdRef = useRef<string>("");
   const viewerHandleRef = useRef<string | null>(null);
@@ -736,6 +749,107 @@ export function StudioShell({
     [handleSendPrompt]
   );
 
+  const roomMode: HoneybeeMode = state.room?.mode ?? "lyric";
+  const latestCompletedAssistant =
+    [...state.messages]
+      .reverse()
+      .find((m) => m.role === "assistant" && m.status === "completed") ?? null;
+  const latestAssistantId = latestCompletedAssistant?.id ?? null;
+  const latestAssistantMode = latestCompletedAssistant?.mode ?? null;
+  const latestAssistantAnswer = latestCompletedAssistant?.answerText ?? "";
+  const latestAssistantCitations = latestCompletedAssistant?.ragCitations;
+
+  useEffect(() => {
+    if (
+      roomMode !== "lyric" ||
+      !latestAssistantId ||
+      latestAssistantMode !== "lyric"
+    ) {
+      setSuggestedTracks([]);
+      return;
+    }
+
+    const detectedTitles = detectMentionedOliviaTracks(
+      latestAssistantAnswer,
+      latestAssistantCitations
+    );
+
+    if (detectedTitles.length === 0) {
+      setSuggestedTracks([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    async function resolveDetectedTracks() {
+      const resolvedList: MusicTrackResult[] = [];
+      const seenIds = new Set<number>();
+
+      await Promise.all(
+        detectedTitles.map(async (title) => {
+          const cacheKey = title.trim().toLowerCase();
+          if (trackLookupCacheRef.current.has(cacheKey)) {
+            const cached = trackLookupCacheRef.current.get(cacheKey);
+            if (cached && cached.previewUrl && !seenIds.has(cached.trackId)) {
+              seenIds.add(cached.trackId);
+              resolvedList.push(cached);
+            }
+            return;
+          }
+
+          try {
+            const res = await fetch(
+              `/api/music/search?track=${encodeURIComponent(title)}`,
+              { signal: controller.signal }
+            );
+            if (!res.ok) return;
+            const data = (await res.json().catch(() => ({}))) as {
+              track?: MusicTrackResult | null;
+              tracks?: MusicTrackResult[];
+            };
+            const match =
+              data.track ??
+              data.tracks?.find((t) => Boolean(t.previewUrl)) ??
+              null;
+            trackLookupCacheRef.current.set(cacheKey, match);
+            if (match && match.previewUrl && !seenIds.has(match.trackId)) {
+              seenIds.add(match.trackId);
+              resolvedList.push(match);
+            }
+          } catch {
+            // Aborted or transient network failure; skip without breaking stage
+          }
+        })
+      );
+
+      if (!cancelled) {
+        const orderMap = new Map(
+          detectedTitles.map((title, idx) => [title.toLowerCase(), idx])
+        );
+        resolvedList.sort((a, b) => {
+          const idxA = orderMap.get(a.song.toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
+          const idxB = orderMap.get(b.song.toLowerCase()) ?? Number.MAX_SAFE_INTEGER;
+          return idxA - idxB;
+        });
+        setSuggestedTracks(resolvedList);
+      }
+    }
+
+    void resolveDetectedTracks();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [
+    roomMode,
+    latestAssistantId,
+    latestAssistantMode,
+    latestAssistantAnswer,
+    latestAssistantCitations,
+  ]);
+
   const isStreaming =
     Boolean(state.room?.activeRunId) ||
     state.messages.some((m) => m.status === "streaming");
@@ -743,6 +857,13 @@ export function StudioShell({
   const hasQueuedToRetry =
     Boolean(state.lastFailedQueueItemId) ||
     state.queue.some((q) => q.status === "queued");
+
+  const activeDuration =
+    musicPlayer.duration > 0 ? musicPlayer.duration : 30;
+  const activeProgressPct = Math.max(
+    0,
+    Math.min(100, (musicPlayer.currentTime / activeDuration) * 100)
+  );
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-canvas text-ink-primary md:h-screen">
@@ -753,12 +874,15 @@ export function StudioShell({
         wakingMessage={state.wakingMessage}
         telegramBotUsername={telegramBotUsername}
         isModePending={isModePending}
+        activeTrack={musicPlayer.activeTrack}
+        isTrackPlaying={musicPlayer.isPlaying}
         onSwitchMode={handleSwitchMode}
         onOpenAuth={() => {
           setAuthNotice(null);
           setIsAuthOpen(true);
         }}
         onOpenCreateRoom={() => setIsCreateRoomOpen(true)}
+        onOpenMusicDrawer={() => setIsMusicDrawerOpen(true)}
       />
 
       {/* Streamlined 2-Column Studio Grid */}
@@ -772,7 +896,7 @@ export function StudioShell({
           )}
         >
           <LiveStage
-            mode={state.room?.mode ?? "lyric"}
+            mode={roomMode}
             isVisible={mobileTab === "stage"}
             messages={state.messages}
             isHydrating={state.isHydrating}
@@ -780,6 +904,15 @@ export function StudioShell({
             wakingMessage={state.wakingMessage}
             streamError={state.streamError}
             canRetry={hasQueuedToRetry}
+            suggestedTracks={suggestedTracks}
+            activeTrack={musicPlayer.activeTrack}
+            isTrackPlaying={musicPlayer.isPlaying}
+            trackProgress={{
+              currentTime: musicPlayer.currentTime,
+              duration: musicPlayer.duration,
+            }}
+            onToggleTrack={musicPlayer.togglePlay}
+            onOpenMusicDrawer={() => setIsMusicDrawerOpen(true)}
             onSelectStarter={handleSelectStarter}
             onRetryHydrate={() => void hydrateRoom(false)}
             onRetryRun={() => {
@@ -791,6 +924,76 @@ export function StudioShell({
             onDismissError={() => dispatch({ type: "CLEAR_STREAM_ERROR" })}
           />
           <div className="shrink-0">
+            {musicPlayer.activeTrack && (
+              <div
+                aria-label="Now Playing"
+                className="flex items-center justify-between gap-2 border-x border-b border-lyric/40 bg-elevated px-3 py-1.5"
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      musicPlayer.activeTrack &&
+                      musicPlayer.togglePlay(musicPlayer.activeTrack)
+                    }
+                    aria-label={
+                      musicPlayer.isPlaying
+                        ? `Pause ${musicPlayer.activeTrack.song}`
+                        : `Play ${musicPlayer.activeTrack.song}`
+                    }
+                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-md bg-lyric text-canvas transition-colors hover:bg-lyric/90"
+                  >
+                    {musicPlayer.isPlaying ? (
+                      <Pause className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                    )}
+                  </button>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-ink-primary">
+                        <Music2
+                          className="h-3.5 w-3.5 shrink-0 text-lyric"
+                          aria-hidden="true"
+                        />
+                        <span className="overflow-hidden text-ellipsis whitespace-nowrap">
+                          {musicPlayer.activeTrack.song}
+                        </span>
+                      </span>
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-lyric">
+                        {formatTrackTime(musicPlayer.currentTime)} /{" "}
+                        {formatTrackTime(activeDuration)}
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-surface">
+                      <div
+                        className="h-full rounded-full bg-lyric transition-[width] duration-150"
+                        style={{ width: `${activeProgressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setIsMusicDrawerOpen(true)}
+                    className="inline-flex min-h-[44px] items-center rounded-md border border-hairline bg-surface px-2.5 text-xs font-medium text-ink-primary transition-colors hover:border-lyric/60 hover:text-lyric"
+                  >
+                    Open Library
+                  </button>
+                  <button
+                    type="button"
+                    onClick={musicPlayer.stop}
+                    aria-label="Close Now Playing bar"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md text-ink-secondary transition-colors hover:bg-surface hover:text-ink-primary"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            )}
             <RedirectDock
               mode={state.room?.mode ?? "lyric"}
               isStreaming={isStreaming}
@@ -893,6 +1096,19 @@ export function StudioShell({
         defaultMode={state.room?.mode ?? "lyric"}
         onClose={() => setIsCreateRoomOpen(false)}
         onRequireAuth={(notice) => openAuthPrompt(notice)}
+      />
+
+      <MusicPreviewDrawer
+        isOpen={isMusicDrawerOpen}
+        onClose={() => setIsMusicDrawerOpen(false)}
+        activeTrack={musicPlayer.activeTrack}
+        isPlaying={musicPlayer.isPlaying}
+        currentTime={musicPlayer.currentTime}
+        duration={musicPlayer.duration}
+        audioError={musicPlayer.audioError}
+        onToggleTrack={musicPlayer.togglePlay}
+        onSeek={musicPlayer.seek}
+        onStop={musicPlayer.stop}
       />
     </div>
   );

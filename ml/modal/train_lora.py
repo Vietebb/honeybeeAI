@@ -20,6 +20,14 @@ ADAPTER_DIR = "/models/honeybee-qwen-7b-lora"
 MERGED_DIR = "/models/honeybee-qwen-7b-merged"
 REMOTE_DATASET_PATH = "/workspace/honeybee_train.jsonl"
 LOCAL_DATASET_PATH = Path(__file__).resolve().parent.parent / "dataset" / "honeybee_train.jsonl"
+LOCAL_PRIVATE_DATASET_PATH = (
+    Path(__file__).resolve().parent.parent / "dataset" / "honeybee_local_train.jsonl"
+)
+SELECTED_DATASET_PATH = (
+    LOCAL_PRIVATE_DATASET_PATH
+    if LOCAL_PRIVATE_DATASET_PATH.exists()
+    else LOCAL_DATASET_PATH
+)
 
 app = modal.App(APP_NAME)
 model_volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
@@ -35,9 +43,9 @@ image = modal.Image.debian_slim(python_version="3.11").pip_install(
     "huggingface_hub>=0.26.0",
 )
 
-if LOCAL_DATASET_PATH.exists():
+if SELECTED_DATASET_PATH.exists():
     image = image.add_local_file(
-        str(LOCAL_DATASET_PATH),
+        str(SELECTED_DATASET_PATH),
         remote_path=REMOTE_DATASET_PATH,
         copy=True,
     )
@@ -260,7 +268,7 @@ def main(
     max_steps: int = -1,
     skip_merge: bool = False,
 ) -> None:
-    print(f"Launching honeybeeAI QLoRA training on Modal (L4, {epochs} epochs)...")
+    print(f"Launching honeybeeAI QLoRA training on Modal (L4, {epochs} epochs, dataset={SELECTED_DATASET_PATH.name})...")
     metrics = train_qlora.remote(
         epochs=epochs,
         learning_rate=lr,

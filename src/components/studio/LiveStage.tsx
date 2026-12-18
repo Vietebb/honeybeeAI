@@ -9,13 +9,17 @@ import {
   Cpu,
   ExternalLink,
   Music2,
+  Pause,
+  Play,
   RefreshCw,
   Sigma,
   Youtube,
 } from "lucide-react";
+import type { MusicTrackResult } from "@/lib/music/olivia-tracks";
 import { cn } from "@/lib/utils";
 import { MathMarkdown } from "./MathMarkdown";
 import type { HoneybeeMode, RagCitation, RoomMessage } from "./types";
+import { formatTrackTime } from "./useMusicPlayer";
 
 interface StarterPrompt {
   mode: HoneybeeMode;
@@ -59,6 +63,12 @@ interface LiveStageProps {
   wakingMessage: string | null;
   streamError: string | null;
   canRetry: boolean;
+  suggestedTracks?: MusicTrackResult[];
+  activeTrack?: MusicTrackResult | null;
+  isTrackPlaying?: boolean;
+  trackProgress?: { currentTime: number; duration: number };
+  onToggleTrack?: (track: MusicTrackResult) => void;
+  onOpenMusicDrawer?: () => void;
   onSelectStarter: (prompt: string, mode: HoneybeeMode) => void;
   onRetryHydrate: () => void;
   onRetryRun: () => void;
@@ -234,6 +244,175 @@ function CitationStrip({
   );
 }
 
+function SuggestedListenCard({
+  suggestedTracks,
+  activeTrack,
+  isTrackPlaying,
+  trackProgress,
+  onToggleTrack,
+  onOpenMusicDrawer,
+}: {
+  suggestedTracks: MusicTrackResult[];
+  activeTrack?: MusicTrackResult | null;
+  isTrackPlaying: boolean;
+  trackProgress?: { currentTime: number; duration: number };
+  onToggleTrack?: (track: MusicTrackResult) => void;
+  onOpenMusicDrawer?: () => void;
+}) {
+  const primary = suggestedTracks[0];
+  if (!primary) return null;
+
+  const isPrimaryActive = activeTrack?.trackId === primary.trackId;
+  const isPrimaryPlaying = isPrimaryActive && isTrackPlaying;
+  const duration =
+    trackProgress && trackProgress.duration > 0 ? trackProgress.duration : 30;
+  const currentTime =
+    isPrimaryActive && trackProgress
+      ? Math.min(trackProgress.currentTime, duration)
+      : 0;
+  const progressPct = Math.max(0, Math.min(100, (currentTime / duration) * 100));
+
+  return (
+    <section
+      aria-label={`Suggested 30-second preview: ${primary.song}`}
+      className="card-song-glow mt-4 rounded-xl border p-3.5 sm:p-4"
+    >
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Music2 className="h-3.5 w-3.5 shrink-0 text-lyric" aria-hidden="true" />
+          <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-lyric">
+            HIT PLAY · APPLE MUSIC 30S PREVIEW
+          </p>
+        </div>
+        {onOpenMusicDrawer && (
+          <button
+            type="button"
+            onClick={onOpenMusicDrawer}
+            className="inline-flex min-h-[44px] items-center rounded-md px-2 text-xs font-medium text-ink-secondary transition-colors hover:text-lyric"
+          >
+            Browse Library
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
+          {primary.artworkUrl ? (
+            <img
+              src={primary.artworkUrl}
+              alt={`${primary.song} cover artwork`}
+              width={48}
+              height={48}
+              className="h-12 w-12 shrink-0 rounded-md border border-lyric/40 object-cover"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md border border-lyric/40 bg-surface text-lyric"
+            >
+              <Music2 className="h-5 w-5" />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1">
+            <p className="overflow-hidden text-ellipsis whitespace-nowrap font-serif text-base font-semibold text-ink-primary">
+              {primary.song}
+            </p>
+            <p className="mt-0.5 overflow-hidden text-ellipsis whitespace-nowrap text-xs text-ink-secondary">
+              {primary.album ? `${primary.artist} · ${primary.album}` : primary.artist}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={!primary.previewUrl}
+          onClick={() => onToggleTrack?.(primary)}
+          aria-label={
+            isPrimaryPlaying
+              ? `Pause ${primary.song}`
+              : `Hit Play for 30s preview of ${primary.song}`
+          }
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-md bg-lyric px-4 text-xs font-semibold text-canvas shadow-sm transition-colors duration-150 hover:bg-lyric/90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {isPrimaryPlaying ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="inline-flex h-3 items-end gap-[2px]"
+              >
+                <span
+                  className="animate-eq-bar h-full w-[2.5px] rounded-full bg-canvas"
+                  style={{ animationDelay: "0ms" }}
+                />
+                <span
+                  className="animate-eq-bar h-full w-[2.5px] rounded-full bg-canvas"
+                  style={{ animationDelay: "180ms" }}
+                />
+                <span
+                  className="animate-eq-bar h-full w-[2.5px] rounded-full bg-canvas"
+                  style={{ animationDelay: "340ms" }}
+                />
+              </span>
+              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Pause</span>
+            </>
+          ) : (
+            <>
+              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              <span>Hit Play</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {isPrimaryActive && (
+        <div className="mt-3 flex items-center gap-3">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface">
+            <div
+              className="h-full rounded-full bg-lyric transition-[width] duration-150"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          <span className="shrink-0 font-mono text-[11px] tabular-nums text-lyric">
+            {formatTrackTime(currentTime)} / {formatTrackTime(duration)}
+          </span>
+        </div>
+      )}
+
+      {suggestedTracks.length > 1 && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-lyric/25 pt-2.5">
+          {suggestedTracks.slice(1).map((track) => {
+            const isSecActive = activeTrack?.trackId === track.trackId;
+            const isSecPlaying = isSecActive && isTrackPlaying;
+            return (
+              <button
+                key={track.trackId}
+                type="button"
+                disabled={!track.previewUrl}
+                onClick={() => onToggleTrack?.(track)}
+                className={cn(
+                  "inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors duration-150 disabled:opacity-50",
+                  isSecActive
+                    ? "border-lyric bg-lyric/20 text-lyric"
+                    : "border-lyric/35 bg-surface/80 text-ink-primary hover:border-lyric hover:text-lyric"
+                )}
+              >
+                {isSecPlaying ? (
+                  <Pause className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Play className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                )}
+                <span>Also in this take: {track.song}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function LiveStage({
   mode,
   isVisible = true,
@@ -243,6 +422,12 @@ export function LiveStage({
   wakingMessage,
   streamError,
   canRetry,
+  suggestedTracks = [],
+  activeTrack = null,
+  isTrackPlaying = false,
+  trackProgress,
+  onToggleTrack,
+  onOpenMusicDrawer,
   onSelectStarter,
   onRetryHydrate,
   onRetryRun,
@@ -258,6 +443,15 @@ export function LiveStage({
   const lastMessageProgress = lastMessage
     ? `${lastMessage.id}:${lastMessage.status}:${lastMessage.thinkingText?.length ?? 0}:${lastMessage.answerText.length}`
     : "empty";
+  const lastCompletedAssistantId =
+    [...messages]
+      .reverse()
+      .find((m) => m.role === "assistant" && m.status === "completed")?.id ??
+    null;
+  const hasSuggestedListen =
+    mode === "lyric" &&
+    Boolean(lastCompletedAssistantId) &&
+    suggestedTracks.length > 0;
 
   useEffect(() => {
     const hydrationFinished = wasHydratingRef.current && !isHydrating;
@@ -297,7 +491,12 @@ export function LiveStage({
     <main
       id="main-stage"
       aria-label="Live Thinking and Answer Stage"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border border-hairline bg-surface"
+      className={cn(
+        "flex min-h-0 flex-1 flex-col overflow-hidden rounded-t-xl border bg-surface transition-shadow duration-300",
+        hasSuggestedListen
+          ? "stage-song-glow border-lyric/60"
+          : "border-hairline"
+      )}
     >
       {/* GPU Waking Banner */}
       {wakingMessage && (
@@ -539,6 +738,17 @@ export function LiveStage({
                     citations={msg.ragCitations}
                     mode={msg.mode}
                   />
+
+                  {msg.id === lastCompletedAssistantId && hasSuggestedListen && (
+                    <SuggestedListenCard
+                      suggestedTracks={suggestedTracks}
+                      activeTrack={activeTrack}
+                      isTrackPlaying={isTrackPlaying}
+                      trackProgress={trackProgress}
+                      onToggleTrack={onToggleTrack}
+                      onOpenMusicDrawer={onOpenMusicDrawer}
+                    />
+                  )}
                 </article>
               );
             })}
