@@ -13,3 +13,6 @@ __pycache__/
 next-env.d.ts
 *.tsbuildinfo
 .vercel
+lyrics.md
+ml/dataset/honeybee_local_train.jsonl
+ml/evals/results/v5-*.json

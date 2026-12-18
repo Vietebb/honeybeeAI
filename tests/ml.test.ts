@@ -264,6 +264,12 @@ describe("Prompts & Redirect Builder", () => {
     expect(lyricPrompt).not.toContain("Mode Lockdown");
     expect(lyricPrompt).not.toContain("Grounding Discipline");
     expect(lyricPrompt).not.toContain("studio crate");
+    // Human persona favorite-song ownership cues
+    expect(lyricPrompt).toContain("Honeybee");
+    expect(lyricPrompt).toContain("making the bed");
+    expect(lyricPrompt).toContain("drivers license");
+    expect(lyricPrompt).toContain("personal favorite");
+    expect(lyricPrompt).toContain("Deep Meaning & Lyric Sing-Along");
   });
 
   it("formats redirect instructions and strips <think> blocks from rolling history", () => {
@@ -1610,5 +1616,201 @@ describe("Gemini 384-dim Embeddings & Backfill", () => {
     expect(handshakingRpcChunks[0]?.title).toContain("Combinatorial Bijections & Double Counting");
     expect(handshakingRpcChunks.some((c) => /Coin Change|Graphs:/i.test(c.title))).toBe(false);
     expect(handshakingRpcChunks.some((c) => c.sourceUrl?.includes("youtube.com"))).toBe(false);
+  });
+
+  it("boosts 4-word verbatim lyric substring matches (and 3-word distinctive hooks) to #1 cleanly", async () => {
+    const customLyricsCorpus = [
+      {
+        id: "lyric-decoy",
+        domain: "olivia_lyric" as const,
+        title: "dashboard receipt demo",
+        topic: "dashboard tonight",
+        content: "A generic note mentioning a receipt near the dashboard tonight out of order.",
+        sourceUrl: null,
+        metadata: { source: "personal_lyrics", era: "SOUR (2021)", keywords: ["dashboard", "receipt", "tonight"] },
+        similarity: 0.4,
+      },
+      {
+        id: "lyric-4word",
+        domain: "olivia_lyric" as const,
+        title: "Sample Track A",
+        topic: "Sample Track A — Full Lyrics & Notes",
+        content: "Synthetic line fixture: left the receipt on your dashboard tonight under blinking signs.",
+        sourceUrl: null,
+        metadata: { source: "personal_lyrics", era: "SOUR (2021)", keywords: ["sample track a"] },
+        similarity: 0.4,
+      },
+      {
+        id: "lyric-3word",
+        domain: "olivia_lyric" as const,
+        title: "Sample Track B",
+        topic: "Sample Track B — Full Lyrics & Notes",
+        content: "Synthetic motif fixture featuring velvet neon static drifting softly.",
+        sourceUrl: null,
+        metadata: { source: "personal_lyrics", era: "SOUR (2021)", keywords: ["sample track b"] },
+        similarity: 0.4,
+      },
+      {
+        id: "lyric-2word",
+        domain: "olivia_lyric" as const,
+        title: "Sample Track C",
+        topic: "Sample Track C — Full Lyrics & Notes",
+        content: "Synthetic hook fixture: heartbreak carousel, rising bridge crescendo.",
+        sourceUrl: null,
+        metadata: { source: "personal_lyrics", era: "GUTS (2023)", keywords: ["sample track c"] },
+        similarity: 0.4,
+      },
+    ];
+
+    const fourWordRanked = rankSeedChunksByQuery(
+      customLyricsCorpus,
+      "olivia_lyric",
+      "left the receipt on your dashboard, tonight!",
+      3
+    );
+    expect(fourWordRanked[0]?.id).toBe("lyric-4word");
+
+    const threeWordRanked = rankSeedChunksByQuery(
+      customLyricsCorpus,
+      "olivia_lyric",
+      "velvet neon static",
+      2
+    );
+    expect(threeWordRanked[0]?.id).toBe("lyric-3word");
+
+    const twoWordHookRanked = rankSeedChunksByQuery(
+      customLyricsCorpus,
+      "olivia_lyric",
+      "heartbreak carousel",
+      2
+    );
+    expect(twoWordHookRanked[0]?.id).toBe("lyric-2word");
+
+    // Also verify RPC reranking lifts the verbatim 4-word match above a higher-similarity decoy
+    const rpcAdmin = {
+      from() {
+        return {
+          select: async () => ({
+            data: HONEYBEE_SEED_CORPUS.map((e, i) => ({
+              id: `seed-${i}`,
+              domain: e.domain,
+              title: e.title,
+            })),
+            error: null,
+          }),
+        };
+      },
+      async rpc() {
+        return {
+          data: [
+            { ...customLyricsCorpus[0], source_url: null, similarity: 0.89 },
+            { ...customLyricsCorpus[1], source_url: null, similarity: 0.51 },
+          ],
+          error: null,
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const rpcReranked = await retrieveKnowledge(rpcAdmin, {
+      domain: "olivia_lyric",
+      query: "left the receipt on your dashboard",
+      matchCount: 2,
+    });
+    expect(rpcReranked[0]?.id).toBe("lyric-4word");
+
+    // Regression: when RPC misses a verbatim lyric chunk (returns only semantic decoys),
+    // retrieveKnowledge requests >=24 candidates and recovers the verbatim match from hb_knowledge_chunks at #1.
+    const decoyA = {
+      id: "decoy-a",
+      domain: "olivia_lyric" as const,
+      title: "Track Alpha",
+      topic: "Track Alpha — Full Lyrics & Notes",
+      content: "Synthetic decoy verse drifting quietly across late-night traffic.",
+      source_url: null,
+      metadata: { source: "personal_lyrics", era: "SOUR (2021)" },
+    };
+    const decoyB = {
+      id: "decoy-b",
+      domain: "olivia_lyric" as const,
+      title: "Track Beta",
+      topic: "Track Beta — Full Lyrics & Notes",
+      content: "Another synthetic decoy verse reflecting on quiet apartment stairs.",
+      source_url: null,
+      metadata: { source: "personal_lyrics", era: "GUTS (2023)" },
+    };
+    const targetLyric = {
+      id: "target-verbatim",
+      domain: "olivia_lyric" as const,
+      title: "Sample Track D",
+      topic: "Sample Track D — Full Lyrics & Notes",
+      content: "Synthetic opening line: rang the brass lobby bell twice hoping you were home.",
+      source_url: null,
+      metadata: { source: "personal_lyrics", era: "SOUR (2021)" },
+    };
+
+    let seenRpcMatchCount = 0;
+    const rpcMissAdmin = {
+      from() {
+        return {
+          select(cols: string) {
+            if (cols === "domain, title") {
+              return Promise.resolve({
+                data: HONEYBEE_SEED_CORPUS.map((e, i) => ({
+                  id: `seed-${i}`,
+                  domain: e.domain,
+                  title: e.title,
+                })),
+                error: null,
+              });
+            }
+            return {
+              eq(_col: string, domain: string) {
+                return {
+                  limit: async () => ({
+                    data:
+                      domain === "olivia_lyric" ? [decoyA, decoyB, targetLyric] : [],
+                    error: null,
+                  }),
+                };
+              },
+            };
+          },
+        };
+      },
+      async rpc(_fn: string, params: Record<string, unknown>) {
+        seenRpcMatchCount = Number(params.p_match_count ?? 0);
+        return {
+          data: [
+            { ...decoyA, similarity: 0.72 },
+            { ...decoyB, similarity: 0.68 },
+          ],
+          error: null,
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const prevGemKey = process.env.GEMINI_API_KEY1;
+    process.env.GEMINI_API_KEY1 = "embed-recover-key";
+    embedContentMock.mockResolvedValueOnce({
+      embeddings: [{ values: makeVector384(19) }],
+    });
+    let recovered;
+    try {
+      recovered = await retrieveKnowledge(rpcMissAdmin, {
+        domain: "olivia_lyric",
+        query: "rang the brass lobby bell twice",
+        matchCount: 3,
+      });
+    } finally {
+      if (prevGemKey === undefined) {
+        delete process.env.GEMINI_API_KEY1;
+      } else {
+        process.env.GEMINI_API_KEY1 = prevGemKey;
+      }
+    }
+    expect(seenRpcMatchCount).toBeGreaterThanOrEqual(24);
+    expect(recovered.length).toBeGreaterThanOrEqual(1);
+    expect(recovered[0]?.id).toBe("target-verbatim");
+    expect(recovered.map((c) => c.id)).toContain("decoy-a");
   });
 });

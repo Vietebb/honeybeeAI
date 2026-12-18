@@ -948,3 +948,76 @@ describe("v4 mobile scroll-to-bottom and bounded 100dvh viewport", () => {
     expect(queuePanelSrc).toContain("overflow-y-auto");
   });
 });
+
+describe("v5 Apple Music 30s preview player and reactive Studio Glow", () => {
+  it("defines honeybee-song-glow, stage-song-glow, card-song-glow, and animate-eq-bar in globals.css", () => {
+    const cssSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/app/globals.css"),
+      "utf8"
+    );
+
+    expect(cssSrc).toContain("@keyframes honeybee-song-glow");
+    expect(cssSrc).toContain(".stage-song-glow");
+    expect(cssSrc).toContain(".card-song-glow");
+    expect(cssSrc).toContain(".animate-eq-bar");
+    expect(cssSrc).toContain("rgba(226, 164, 59");
+  });
+
+  it("implements single-audio useMusicPlayer hook and accessible MusicPreviewDrawer with curated chips", () => {
+    const hookSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/useMusicPlayer.ts"),
+      "utf8"
+    );
+    const drawerSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/MusicPreviewDrawer.tsx"),
+      "utf8"
+    );
+
+    expect(hookSrc).toContain("export function useMusicPlayer");
+    expect(hookSrc).toContain("new Audio()");
+    expect(hookSrc).toContain("timeupdate");
+    expect(hookSrc).toContain("loadedmetadata");
+
+    expect(drawerSrc).toContain('role="dialog"');
+    expect(drawerSrc).toContain('aria-modal="true"');
+    expect(drawerSrc).toContain("Search Olivia Rodrigo songs...");
+    expect(drawerSrc).toContain("browse=1&oliviaOnly=1");
+    expect(drawerSrc).toContain("q=Olivia+Rodrigo+SOUR&oliviaOnly=1");
+    expect(drawerSrc).toContain("q=Olivia+Rodrigo+GUTS&oliviaOnly=1");
+    expect(drawerSrc).toContain("q=Olivia+Rodrigo+so+american&oliviaOnly=1");
+    expect(drawerSrc).toContain("Top Hits");
+    expect(drawerSrc).toContain("All-American");
+    expect(drawerSrc).toContain("animate-eq-bar");
+  });
+
+  it("wires Listen button in StudioHeader, reactive Suggested Listen Card in LiveStage, and Now Playing bar in StudioShell", () => {
+    const headerSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/StudioHeader.tsx"),
+      "utf8"
+    );
+    const liveStageSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/LiveStage.tsx"),
+      "utf8"
+    );
+    const studioShellSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/StudioShell.tsx"),
+      "utf8"
+    );
+
+    expect(headerSrc).toContain("onOpenMusicDrawer");
+    expect(headerSrc).toContain("Listen");
+    expect(headerSrc).toContain("Telegram Bot");
+
+    expect(liveStageSrc).toContain("stage-song-glow border-lyric/60");
+    expect(liveStageSrc).toContain("card-song-glow");
+    expect(liveStageSrc).toContain("HIT PLAY · APPLE MUSIC 30S PREVIEW");
+    expect(liveStageSrc).toContain("Hit Play");
+    expect(liveStageSrc).toContain("suggestedTracks");
+
+    expect(studioShellSrc).toContain("useMusicPlayer");
+    expect(studioShellSrc).toContain("detectMentionedOliviaTracks");
+    expect(studioShellSrc).toContain("/api/music/search?track=");
+    expect(studioShellSrc).toContain("MusicPreviewDrawer");
+    expect(studioShellSrc).toContain("Open Library");
+  });
+});

@@ -80,3 +80,57 @@
 .animate-studio-pulse {
   animation: studio-pulse 1.8s ease-in-out infinite;
 }
+
+@keyframes honeybee-song-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(226, 164, 59, 0.28),
+      0 0 24px -4px rgba(226, 164, 59, 0.22),
+      inset 0 0 28px -12px rgba(226, 164, 59, 0.16);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(226, 164, 59, 0.52),
+      0 0 36px -2px rgba(226, 164, 59, 0.36),
+      inset 0 0 38px -10px rgba(226, 164, 59, 0.26);
+  }
+}
+
+.stage-song-glow {
+  animation: honeybee-song-glow 3.2s ease-in-out infinite;
+}
+
+.card-song-glow {
+  border-color: rgba(226, 164, 59, 0.55);
+  background: linear-gradient(
+    180deg,
+    rgba(226, 164, 59, 0.1) 0%,
+    rgba(33, 30, 24, 0.96) 100%
+  );
+  box-shadow:
+    0 0 0 1px rgba(226, 164, 59, 0.2),
+    0 12px 30px -12px rgba(226, 164, 59, 0.28);
+}
+
+@keyframes eq-bar {
+  0%,
+  100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.85s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-song-glow,
+  .animate-eq-bar {
+    animation: none;
+  }
+}

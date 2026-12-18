@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 
 const VALID_DOMAINS = new Set(["olivia_lyric", "cp_math"]);
 const SUPPORTED_EXTS = new Set([".json", ".jsonl", ".md", ".txt"]);
-const MAX_CHUNK_CHARS = 1400;
+const MAX_CHUNK_CHARS = 2400;
 
 const KEYWORD_STOP_WORDS = new Set([
   "the", "and", "for", "with", "that", "this", "from", "into", "about",
@@ -203,9 +203,219 @@ function chunkParagraphs(rawText, maxLen = MAX_CHUNK_CHARS) {
   return chunks;
 }
 
+const OLIVIA_ERA_MAP = new Map([
+  // SOUR (2021)
+  ["brutal", "SOUR (2021)"],
+  ["traitor", "SOUR (2021)"],
+  ["drivers license", "SOUR (2021)"],
+  ["1 step forward 3 steps back", "SOUR (2021)"],
+  ["deja vu", "SOUR (2021)"],
+  ["good 4 u", "SOUR (2021)"],
+  ["enough for you", "SOUR (2021)"],
+  ["happier", "SOUR (2021)"],
+  ["jealousy jealousy", "SOUR (2021)"],
+  ["favorite crime", "SOUR (2021)"],
+  ["hope ur ok", "SOUR (2021)"],
+  // GUTS (2023)
+  ["all american bitch", "GUTS (2023)"],
+  ["bad idea right", "GUTS (2023)"],
+  ["vampire", "GUTS (2023)"],
+  ["lacy", "GUTS (2023)"],
+  ["ballad of a homeschooled girl", "GUTS (2023)"],
+  ["making the bed", "GUTS (2023)"],
+  ["logical", "GUTS (2023)"],
+  ["get him back", "GUTS (2023)"],
+  ["love is embarrassing", "GUTS (2023)"],
+  ["the grudge", "GUTS (2023)"],
+  ["pretty isnt pretty", "GUTS (2023)"],
+  ["teenage dream", "GUTS (2023)"],
+  // GUTS (spilled) (2024)
+  ["obsessed", "GUTS (spilled) (2024)"],
+  ["girl ive always been", "GUTS (spilled) (2024)"],
+  ["scared of my guitar", "GUTS (spilled) (2024)"],
+  ["stranger", "GUTS (spilled) (2024)"],
+  ["so american", "GUTS (spilled) (2024)"],
+  // you seem pretty sad for a girl so in love (2026)
+  ["drop dead", "you seem pretty sad for a girl so in love (2026)"],
+  ["stupid song", "you seem pretty sad for a girl so in love (2026)"],
+  ["honeybee", "you seem pretty sad for a girl so in love (2026)"],
+  ["maggots for brains", "you seem pretty sad for a girl so in love (2026)"],
+  ["u me 3", "you seem pretty sad for a girl so in love (2026)"],
+  ["my way", "you seem pretty sad for a girl so in love (2026)"],
+  ["purple", "you seem pretty sad for a girl so in love (2026)"],
+  ["the cure", "you seem pretty sad for a girl so in love (2026)"],
+  ["begged", "you seem pretty sad for a girl so in love (2026)"],
+  ["whats wrong with me", "you seem pretty sad for a girl so in love (2026)"],
+  ["less", "you seem pretty sad for a girl so in love (2026)"],
+  ["expectations", "you seem pretty sad for a girl so in love (2026)"],
+  ["cigarette smoke", "you seem pretty sad for a girl so in love (2026)"],
+  // Singles / Soundtracks / Catalog
+  ["all i want", "Olivia Rodrigo Catalog"],
+  ["the rose song", "Olivia Rodrigo Catalog"],
+  ["cant catch me now", "Olivia Rodrigo Catalog"],
+  ["take me home 4 christmas", "Olivia Rodrigo Catalog"],
+  ["serena joy", "Olivia Rodrigo Catalog"],
+]);
+
+function normalizeTextHomoglyphs(raw) {
+  return raw
+    .replace(/^\uFEFF/, "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .replace(/\u0435/g, "e")
+    .replace(/\u205f/g, " ");
+}
+
+function normalizePhraseText(text) {
+  return text
+    .toLowerCase()
+    .replace(/[\u2019'`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function inferOliviaEra(songTitle, overrideEra) {
+  if (overrideEra && overrideEra.trim()) {
+    return overrideEra.trim();
+  }
+  const stripped = songTitle
+    .replace(/\s*\(feat\..*?\)\s*/gi, " ")
+    .replace(/\s+ft\..*$/gi, "")
+    .replace(/\s*\(part\s+\d+\/\d+\)\s*$/gi, "")
+    .trim();
+  const key = normalizePhraseText(stripped);
+  return OLIVIA_ERA_MAP.get(key) ?? "Olivia Rodrigo Catalog";
+}
+
+function splitMarkdownSections(normalized) {
+  const lines = normalized.split("\n");
+  const sections = [];
+  let currentTitle = null;
+  let currentBody = [];
+  let isLyricsHeader = false;
+
+  const flush = () => {
+    const bodyText = currentBody.join("\n").trim();
+    if (currentTitle && bodyText) {
+      sections.push({
+        title: currentTitle,
+        body: bodyText,
+        isLyricsHeader,
+      });
+    }
+  };
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const h1Match = trimmed.match(/^#\s+(.+)$/);
+    if (h1Match) {
+      flush();
+      currentTitle = h1Match[1].trim();
+      currentBody = [];
+      isLyricsHeader = false;
+      continue;
+    }
+
+    const lyricsHeaderMatch =
+      !trimmed.startsWith("[") && trimmed.match(/^(.+?)\s+lyrics:\s*$/i);
+    if (lyricsHeaderMatch) {
+      flush();
+      currentTitle = lyricsHeaderMatch[1].trim();
+      currentBody = [];
+      isLyricsHeader = true;
+      continue;
+    }
+
+    currentBody.push(line);
+  }
+
+  flush();
+  return sections;
+}
+
 function cleanFilenameTitle(filePath) {
   const base = path.basename(filePath, path.extname(filePath));
   return base.replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim() || "Untitled Note";
+}
+
+function extractDistinctiveLyricPhrases(content, maxPhrases = 18) {
+  const lyricLines = content
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l && !/^\[[^\]]+\]$/.test(l));
+
+  if (lyricLines.length === 0) {
+    return [];
+  }
+
+  const step = Math.max(1, Math.floor(lyricLines.length / maxPhrases));
+  const candidates = [];
+  const seen = new Set();
+
+  for (let i = 0; i < lyricLines.length && candidates.length < maxPhrases * 2; i += step) {
+    const norm = normalizePhraseText(lyricLines[i]);
+    const words = norm.split(" ").filter(Boolean);
+    if (words.length >= 4) {
+      const meaningfulCount = words.slice(0, 5).filter((w) => w.length >= 3 && !KEYWORD_STOP_WORDS.has(w)).length;
+      if (meaningfulCount >= 2) {
+        const phrase = words.slice(0, Math.min(5, words.length)).join(" ");
+        if (!seen.has(phrase)) {
+          seen.add(phrase);
+          candidates.push(phrase);
+        }
+      }
+    } else if (words.length >= 3) {
+      const allDistinctive = words.every((w) => w.length >= 3 && !KEYWORD_STOP_WORDS.has(w));
+      if (allDistinctive) {
+        const phrase = words.join(" ");
+        if (!seen.has(phrase)) {
+          seen.add(phrase);
+          candidates.push(phrase);
+        }
+      }
+    }
+  }
+
+  // Always check first line and an interior chorus/bridge line if missed by step
+  for (const idx of [0, Math.floor(lyricLines.length / 2), lyricLines.length - 1]) {
+    const line = lyricLines[idx];
+    if (!line) continue;
+    const words = normalizePhraseText(line).split(" ").filter(Boolean);
+    if (words.length >= 4) {
+      const phrase = words.slice(0, Math.min(5, words.length)).join(" ");
+      if (!seen.has(phrase)) {
+        seen.add(phrase);
+        candidates.unshift(phrase);
+      }
+    }
+  }
+
+  return candidates.slice(0, maxPhrases);
+}
+
+function extractLyricKeywords(songTitle, era, content) {
+  const set = new Set();
+  const baseTitle = songTitle.replace(/\s*\(Part\s+\d+\/\d+\)$/i, "").trim().toLowerCase();
+  if (baseTitle) {
+    set.add(baseTitle);
+  }
+  const normalizedTitle = normalizePhraseText(baseTitle);
+  if (normalizedTitle && normalizedTitle !== baseTitle) {
+    set.add(normalizedTitle);
+  }
+  if (era) {
+    set.add(era.toLowerCase());
+  }
+  for (const tok of normalizedTitle.split(" ")) {
+    if (tok.length >= 3 && !KEYWORD_STOP_WORDS.has(tok)) {
+      set.add(tok);
+    }
+  }
+  for (const phrase of extractDistinctiveLyricPhrases(content, 16)) {
+    set.add(phrase);
+  }
+  return Array.from(set).slice(0, 28);
 }
 
 function extractKeywords(title, topic, era, content) {
@@ -299,10 +509,72 @@ function parseNoteFile(filePath, defaults) {
   }
 
   if (ext === ".md" || ext === ".txt") {
-    const normalized = raw.replace(/\r\n/g, "\n").trim();
+    const normalized = normalizeTextHomoglyphs(raw).trim();
     if (!normalized) {
       return [];
     }
+
+    const sections = splitMarkdownSections(normalized);
+    if (defaults.domain === "olivia_lyric" && sections.length > 0) {
+      const entries = [];
+      for (const section of sections) {
+        const songTitle = section.title.trim();
+        const resolvedEra = inferOliviaEra(songTitle, defaults.era);
+        const topic = `${songTitle} — Full Lyrics & Notes`;
+        const chunks = chunkParagraphs(section.body, MAX_CHUNK_CHARS);
+        chunks.forEach((chunkText, idx) => {
+          const title =
+            chunks.length > 1
+              ? `${songTitle} (Part ${idx + 1}/${chunks.length})`
+              : songTitle;
+          const metadata = {
+            source: "personal_lyrics",
+            songTitle,
+            era: resolvedEra,
+            keywords: extractLyricKeywords(songTitle, resolvedEra, chunkText),
+          };
+          entries.push({
+            domain: defaults.domain,
+            title,
+            topic,
+            content: chunkText,
+            sourceUrl: null,
+            metadata,
+          });
+        });
+      }
+      return entries;
+    }
+
+    if (sections.length > 1) {
+      const entries = [];
+      for (const section of sections) {
+        const baseTitle = section.title.trim();
+        const subMatch = section.body.match(/^##\s+(.+)$/m);
+        const baseTopic = subMatch ? subMatch[1].trim() : baseTitle;
+        const chunks = chunkParagraphs(section.body, MAX_CHUNK_CHARS);
+        chunks.forEach((chunkText, idx) => {
+          const title =
+            chunks.length > 1
+              ? `${baseTitle} (Part ${idx + 1}/${chunks.length})`
+              : baseTitle;
+          const metadata = {
+            ...(defaults.era ? { era: defaults.era } : {}),
+            keywords: extractKeywords(title, baseTopic, defaults.era, chunkText),
+          };
+          entries.push({
+            domain: defaults.domain,
+            title,
+            topic: baseTopic,
+            content: chunkText,
+            sourceUrl: null,
+            metadata,
+          });
+        });
+      }
+      return entries;
+    }
+
     const headingMatch = normalized.match(/^#\s+(.+)$/m);
     const baseTitle = headingMatch ? headingMatch[1].trim() : cleanFilenameTitle(filePath);
     const subMatch = normalized.match(/^##\s+(.+)$/m);

@@ -154,12 +154,99 @@ function isStrongLexicalMatch(score: ChunkQueryScore): boolean {
   );
 }
 
+function normalizeForPhraseMatch(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\u0435/g, "e")
+    .replace(/\u205f/g, " ")
+    .replace(/['’`]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function isMeaningfulLyricWord(word: string): boolean {
+  return (
+    word.length >= 3 &&
+    !STOP_WORDS.has(word) &&
+    !GENERIC_QUERY_TOKENS.has(word)
+  );
+}
+
+function scoreVerbatimLyricPhrases(
+  contentLower: string,
+  query: string
+): { bonus: number; matches: number } {
+  const normQuery = normalizeForPhraseMatch(query);
+  const normContent = normalizeForPhraseMatch(contentLower);
+  if (!normQuery || !normContent) {
+    return { bonus: 0, matches: 0 };
+  }
+
+  const paddedContent = ` ${normContent} `;
+  const words = normQuery.split(" ").filter(Boolean);
+  const matched = new Set<string>();
+  let bonus = 0;
+  let matches = 0;
+
+  // Consecutive 4-word windows (punctuation-normalized)
+  for (let i = 0; i <= words.length - 4; i += 1) {
+    const window = words.slice(i, i + 4);
+    if (!window.some(isMeaningfulLyricWord)) {
+      continue;
+    }
+    const phrase = window.join(" ");
+    if (!matched.has(phrase) && paddedContent.includes(` ${phrase} `)) {
+      matched.add(phrase);
+      bonus += 10;
+      matches += 1;
+    }
+  }
+
+  // Consecutive 3-word windows when all 3 tokens are non-generic, non-stopword
+  for (let i = 0; i <= words.length - 3; i += 1) {
+    const window = words.slice(i, i + 3);
+    if (!window.every(isMeaningfulLyricWord)) {
+      continue;
+    }
+    const phrase = window.join(" ");
+    if (
+      matched.has(phrase) ||
+      Array.from(matched).some((m) => m.includes(phrase))
+    ) {
+      continue;
+    }
+    if (paddedContent.includes(` ${phrase} `)) {
+      matched.add(phrase);
+      bonus += 8;
+      matches += 1;
+    }
+  }
+
+  // Ultra-short 2-word distinctive lyric hook queries (e.g. "bloodsucker famefucker")
+  if (
+    matches === 0 &&
+    words.length === 2 &&
+    normQuery.length >= 10 &&
+    words.every((w) => w.length >= 4 && isMeaningfulLyricWord(w)) &&
+    paddedContent.includes(` ${normQuery} `)
+  ) {
+    bonus += 6;
+    matches += 1;
+  }
+
+  return { bonus, matches };
+}
+
 function scoreChunkAgainstQuery(
-  entry: Pick<SeedCorpusEntry | KnowledgeChunk, "title" | "topic" | "content" | "metadata">,
+  entry: Pick<SeedCorpusEntry | KnowledgeChunk, "title" | "topic" | "content" | "metadata"> & {
+    domain?: KnowledgeDomain;
+  },
   query: string
 ): ChunkQueryScore {
   const tokens = tokenizeSearchQuery(query);
   const lowerQuery = query.toLowerCase();
+  const normQuery = normalizeForPhraseMatch(query);
   const titleLower = entry.title.toLowerCase();
   const topicLower = entry.topic.toLowerCase();
   const contentLower = entry.content.toLowerCase();
@@ -207,9 +294,21 @@ function scoreChunkAgainstQuery(
   }
 
   for (const kw of keywords) {
-    if (kw.includes(" ") && lowerQuery.includes(kw)) {
+    const normKw = normalizeForPhraseMatch(kw);
+    if (
+      kw.includes(" ") &&
+      (lowerQuery.includes(kw) || (normKw.includes(" ") && normQuery.includes(normKw)))
+    ) {
       rawScore += 6;
       phraseMatches += 1;
+    }
+  }
+
+  if (entry.domain === "olivia_lyric") {
+    const verbatim = scoreVerbatimLyricPhrases(contentLower, query);
+    if (verbatim.matches > 0) {
+      rawScore += verbatim.bonus;
+      phraseMatches += verbatim.matches;
     }
   }
 
@@ -662,6 +761,11 @@ export async function retrieveKnowledge(
     "RETRIEVAL_QUERY"
   );
 
+  const rpcCandidateCount =
+    params.domain === "olivia_lyric"
+      ? Math.max(matchCount * 6, 24)
+      : Math.max(matchCount * 2, 8);
+
   try {
     const { data, error } = await supabaseAdmin.rpc(
       "hb_match_knowledge_chunks",
@@ -669,7 +773,7 @@ export async function retrieveKnowledge(
         p_domain: params.domain,
         p_query_text: cleanQuery,
         p_query_embedding: queryEmbedding,
-        p_match_count: matchCount,
+        p_match_count: rpcCandidateCount,
       }
     );
 
@@ -724,7 +828,61 @@ export async function retrieveKnowledge(
           ? filtered.filter((item) => !isCpTutorialChunk(item.chunk))
           : filtered;
 
-      return finalFiltered.slice(0, matchCount).map((item) => item.chunk);
+      let combined = finalFiltered.map((item) => item.chunk);
+
+      if (
+        params.domain === "olivia_lyric" &&
+        finalFiltered.every((item) => item.lexical.phraseMatches === 0)
+      ) {
+        try {
+          const { data: domainRows, error: tableError } = await supabaseAdmin
+            .from("hb_knowledge_chunks")
+            .select("id, domain, title, topic, content, source_url, metadata")
+            .eq("domain", "olivia_lyric")
+            .limit(250);
+
+          if (!tableError && Array.isArray(domainRows) && domainRows.length > 0) {
+            const mappedDomainRows = (domainRows as RawKnowledgeRow[]).map((r) =>
+              mapRowToKnowledgeChunk(r, 0.4)
+            );
+            const lexicalHits = rankSeedChunksByQuery(
+              mappedDomainRows,
+              "olivia_lyric",
+              cleanQuery,
+              matchCount
+            );
+            const phraseHits = lexicalHits.filter(
+              (chunk) => scoreChunkAgainstQuery(chunk, cleanQuery).phraseMatches > 0
+            );
+            const hitsToPrepend =
+              phraseHits.length > 0
+                ? phraseHits
+                : combined.length === 0
+                  ? lexicalHits
+                  : [];
+
+            if (hitsToPrepend.length > 0) {
+              const seenIds = new Set<string>();
+              const seenTitles = new Set<string>();
+              const merged: KnowledgeChunk[] = [];
+              for (const chunk of [...hitsToPrepend, ...combined]) {
+                const normTitle = chunk.title.trim().toLowerCase();
+                if (seenIds.has(chunk.id) || seenTitles.has(normTitle)) {
+                  continue;
+                }
+                seenIds.add(chunk.id);
+                seenTitles.add(normTitle);
+                merged.push(chunk);
+              }
+              combined = merged;
+            }
+          }
+        } catch {
+          // Ignore cleanly when table mocks omit .eq() or direct table reads
+        }
+      }
+
+      return combined.slice(0, matchCount);
     }
   } catch {
     // Fall through to domain table keyword ranking

@@ -7,11 +7,13 @@ import {
   ChevronDown,
   Copy,
   Home,
+  Music2,
   Plus,
   Radio,
   Send,
   Users,
 } from "lucide-react";
+import type { MusicTrackResult } from "@/lib/music/olivia-tracks";
 import { cn } from "@/lib/utils";
 import type { HoneybeeMode, RoomDetail, SessionUser } from "./types";
 
@@ -22,9 +24,12 @@ interface StudioHeaderProps {
   wakingMessage: string | null;
   telegramBotUsername?: string | null;
   isModePending: boolean;
+  activeTrack?: MusicTrackResult | null;
+  isTrackPlaying?: boolean;
   onSwitchMode: (mode: HoneybeeMode) => void;
   onOpenAuth: () => void;
   onOpenCreateRoom: () => void;
+  onOpenMusicDrawer?: () => void;
 }
 
 export function StudioHeader({
@@ -34,9 +39,12 @@ export function StudioHeader({
   wakingMessage,
   telegramBotUsername,
   isModePending,
+  activeTrack,
+  isTrackPlaying = false,
   onSwitchMode,
   onOpenAuth,
   onOpenCreateRoom,
+  onOpenMusicDrawer,
 }: StudioHeaderProps) {
   const [copied, setCopied] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -190,6 +198,21 @@ export function StudioHeader({
                   <span>+ New Private Room</span>
                 </button>
 
+                {onOpenMusicDrawer && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      onOpenMusicDrawer();
+                    }}
+                    className="flex min-h-[44px] w-full items-center gap-2.5 rounded-md px-3 text-left text-xs font-medium text-ink-primary transition-colors hover:bg-surface"
+                  >
+                    <Music2 className="h-3.5 w-3.5 text-lyric" />
+                    <span>Apple Music Previews</span>
+                  </button>
+                )}
+
                 {cleanBot && (
                   <a
                     href={`https://t.me/${cleanBot}`}
@@ -280,6 +303,54 @@ export function StudioHeader({
               Proof Mode
             </button>
           </div>
+
+          {/* Free Apple Music 30s Preview Library */}
+          {onOpenMusicDrawer && (
+            <button
+              type="button"
+              onClick={onOpenMusicDrawer}
+              aria-label={
+                activeTrack && isTrackPlaying
+                  ? `Playing ${activeTrack.song} — open Apple Music previews`
+                  : "Open Apple Music 30s previews"
+              }
+              className={cn(
+                "inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric",
+                activeTrack && isTrackPlaying
+                  ? "border-lyric/60 bg-lyric/15 text-lyric hover:bg-lyric/20"
+                  : "border-hairline bg-elevated text-ink-primary hover:border-lyric/60 hover:text-lyric"
+              )}
+            >
+              <Music2 className="h-3.5 w-3.5 text-lyric" aria-hidden="true" />
+              {activeTrack && isTrackPlaying ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-3 items-end gap-[2px]"
+                  >
+                    <span
+                      className="animate-eq-bar h-full w-[2px] rounded-full bg-lyric"
+                      style={{ animationDelay: "0ms" }}
+                    />
+                    <span
+                      className="animate-eq-bar h-full w-[2px] rounded-full bg-lyric"
+                      style={{ animationDelay: "180ms" }}
+                    />
+                    <span
+                      className="animate-eq-bar h-full w-[2px] rounded-full bg-lyric"
+                      style={{ animationDelay: "340ms" }}
+                    />
+                  </span>
+                  <span className="sm:hidden">Listen</span>
+                  <span className="hidden max-w-[140px] overflow-hidden text-ellipsis whitespace-nowrap sm:inline">
+                    {activeTrack.song}
+                  </span>
+                </>
+              ) : (
+                <span>Listen</span>
+              )}
+            </button>
+          )}
 
           {/* Telegram Bot Link (Desktop/Tablet) */}
           {cleanBot && (
