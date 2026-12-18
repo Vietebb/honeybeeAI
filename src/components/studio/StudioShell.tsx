@@ -745,7 +745,7 @@ export function StudioShell({
     state.queue.some((q) => q.status === "queued");
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink-primary md:h-screen md:overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-canvas text-ink-primary md:h-screen">
       <StudioHeader
         room={state.room}
         viewer={state.viewer}
@@ -762,7 +762,7 @@ export function StudioShell({
       />
 
       {/* Streamlined 2-Column Studio Grid */}
-      <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col p-3 pb-20 sm:p-4 md:grid md:h-[calc(100vh-68px)] md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] md:gap-4 md:overflow-hidden md:pb-4">
+      <div className="mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] md:gap-4">
         {/* Left/Main Column: Live Stage + Stationary Bottom Composer / Redirect Dock */}
         <section
           aria-label="Live Stage and Composer"
@@ -773,6 +773,7 @@ export function StudioShell({
         >
           <LiveStage
             mode={state.room?.mode ?? "lyric"}
+            isVisible={mobileTab === "stage"}
             messages={state.messages}
             isHydrating={state.isHydrating}
             loadError={state.loadError}
@@ -842,7 +843,7 @@ export function StudioShell({
       {/* Mobile 2-Tab Bottom Nav (390px) */}
       <nav
         aria-label="Mobile Studio Views"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 border-t border-hairline bg-surface md:hidden"
+        className="shrink-0 z-40 grid grid-cols-2 border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         <button
           type="button"

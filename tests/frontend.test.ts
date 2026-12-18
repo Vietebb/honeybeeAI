@@ -899,3 +899,52 @@ describe("v3 prompt limits, 422 alerts, and Telegram bot link wiring", () => {
     expect(headerSrc).toContain('role="menuitem"');
   });
 });
+
+describe("v4 mobile scroll-to-bottom and bounded 100dvh viewport", () => {
+  it("locks StudioShell mobile viewport to h-[100dvh] overflow-hidden, flows mobile nav as shrink-0, and passes isVisible to LiveStage", () => {
+    const studioShellSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/StudioShell.tsx"),
+      "utf8"
+    );
+
+    expect(studioShellSrc).toContain(
+      "flex h-[100dvh] flex-col overflow-hidden bg-canvas text-ink-primary md:h-screen"
+    );
+    expect(studioShellSrc).toContain(
+      "mx-auto flex w-full max-w-[1600px] min-h-0 flex-1 flex-col overflow-hidden p-3 sm:p-4 md:grid md:grid-cols-[minmax(0,1fr)_340px] md:grid-rows-[minmax(0,1fr)] md:gap-4"
+    );
+    expect(studioShellSrc).not.toContain("pb-20");
+    expect(studioShellSrc).not.toContain("md:h-[calc(100vh-68px)]");
+    expect(studioShellSrc).not.toContain("fixed inset-x-0 bottom-0");
+    expect(studioShellSrc).toContain(
+      "shrink-0 z-40 grid grid-cols-2 border-t border-hairline bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+    );
+    expect(studioShellSrc).toContain('isVisible={mobileTab === "stage"}');
+    expect(studioShellSrc).toContain(
+      'mobileTab === "queue" ? "flex flex-1" : "hidden md:flex"'
+    );
+  });
+
+  it("auto-scrolls LiveStage on hydration/visibility transitions using requestAnimationFrame and keeps QueuePanel scrollable", () => {
+    const liveStageSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/LiveStage.tsx"),
+      "utf8"
+    );
+    const queuePanelSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/QueuePanel.tsx"),
+      "utf8"
+    );
+
+    expect(liveStageSrc).toContain("isVisible?: boolean;");
+    expect(liveStageSrc).toContain("isVisible = true");
+    expect(liveStageSrc).toContain("wasHydratingRef");
+    expect(liveStageSrc).toContain("wasVisibleRef");
+    expect(liveStageSrc).toContain("requestAnimationFrame");
+    expect(liveStageSrc).toContain("cancelAnimationFrame");
+    expect(liveStageSrc).toContain("isHydrating");
+    expect(liveStageSrc).toContain("isVisible");
+
+    expect(queuePanelSrc).toContain("min-h-0 flex-1");
+    expect(queuePanelSrc).toContain("overflow-y-auto");
+  });
+});

@@ -61,7 +61,7 @@ export function QueuePanel({
   return (
     <aside
       aria-label="Studio Mic and Upvotable Queue"
-      className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-hairline bg-surface"
+      className="flex h-full min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-hairline bg-surface"
     >
       {/* Top: Studio Mic + 3:00 Timer + 1-line Current Topic */}
       <StudioMicTopicCard
@@ -73,7 +73,7 @@ export function QueuePanel({
       />
 
       {/* Queue Header + Run Next (when waiting items exist) */}
-      <div className="flex items-center justify-between gap-2 border-b border-hairline px-3.5 py-2.5">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-hairline px-3.5 py-2.5">
         <div>
           <h2 className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-secondary">
             Upvotable Queue
