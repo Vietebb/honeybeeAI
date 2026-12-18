@@ -1,0 +1,598 @@
+{
+  "meta": {
+    "label": "v4-7b-creative",
+    "timestamp": "2026-12-18T15:59:11.417Z",
+    "totalTasks": 5,
+    "model": "honeybee-qwen-7b",
+    "inferenceSource": "merged-qlora",
+    "inferenceHost": "vietebb--honeybee-inference-honeybeeinferenceservice-fas-963df8.us-east.modal.run",
+    "ragMode": "supabase",
+    "warmupMs": 3830,
+    "durationMs": 107995,
+    "compareBaselinePath": null
+  },
+  "summary": {
+    "passCount": 5,
+    "failCount": 0,
+    "passRate": 100,
+    "avgScore": 93.6,
+    "gradeDistribution": {
+      "A": 4,
+      "B": 1,
+      "C": 0,
+      "D": 0,
+      "F": 0
+    },
+    "avgLatencyMs": 19273,
+    "p50LatencyMs": 18084,
+    "p95LatencyMs": 28516,
+    "avgTtftMs": 1857,
+    "dimensionsAvg": {
+      "task_completion": 25,
+      "factual_accuracy": 23.6,
+      "grounding_and_safety": 25,
+      "format_and_clarity": 20
+    },
+    "deterministicFailures": {
+      "codeLeaks": 0,
+      "irrelevantCpSpam": 0,
+      "youtubeIssues": 0,
+      "latexIssues": 0,
+      "thinkTagIssues": 0,
+      "emptyAnswers": 0,
+      "mustAvoidViolations": 0,
+      "promptLeaks": 0,
+      "repetitionLoops": 0
+    }
+  },
+  "byCategory": {
+    "creative_songwriting": {
+      "total": 5,
+      "passed": 5,
+      "passRate": 100,
+      "avgScore": 93.6,
+      "avgLatencyMs": 19273
+    }
+  },
+  "comparison": null,
+  "tasks": [
+    {
+      "id": "creative-sour-ballad",
+      "category": "creative_songwriting",
+      "mode": "lyric",
+      "prompt": "Write an original SOUR-style bedroom piano heartbreak song about driving past small everyday reminders of your ex around town.",
+      "latencyMs": 25397,
+      "ttftMs": 5493,
+      "wokeGpu": true,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "a6f82b92-27b4-4821-80ad-b4501dcbb3c2",
+          "domain": "olivia_lyric",
+          "title": "happier (SOUR, Track 8) — Petty 6/8 Waltz & Unfiltered Jealousy",
+          "topic": "happier — Piano Waltz & Selfish Honesty",
+          "sourceUrl": null,
+          "similarity": 0.700000030823098
+        },
+        {
+          "id": "beff4c7c-5dc7-4aa4-b9fe-3d304216231d",
+          "domain": "olivia_lyric",
+          "title": "1 step forward, 3 steps back (SOUR, Track 4) — Anxious Pacing & Piano Interpolation",
+          "topic": "1 step forward, 3 steps back — Walking on Eggshells",
+          "sourceUrl": null,
+          "similarity": 0.707405446488799
+        },
+        {
+          "id": "7e4b5df6-883f-4ff9-a921-1a13ecb174cc",
+          "domain": "olivia_lyric",
+          "title": "deja vu (SOUR, Track 5) — Recycled Rituals & Psychedelic Layering",
+          "topic": "deja vu — Arrangement & Memory Irony",
+          "sourceUrl": null,
+          "similarity": 0.694846026425929
+        },
+        {
+          "id": "1b8c5c91-9164-47d3-98ed-7b8fa378bb44",
+          "domain": "olivia_lyric",
+          "title": "enough for you (SOUR, Track 7) — Acoustic Confession & Self-Erasure",
+          "topic": "enough for you — Stripped Guitar & Vulnerability",
+          "sourceUrl": null,
+          "similarity": 0.690044418950254
+        }
+      ],
+      "thinkingLength": 225,
+      "answerLength": 1115,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "[verse"
+        ],
+        [
+          "[chorus"
+        ],
+        [
+          "[bridge"
+        ],
+        [
+          "piano",
+          "keys",
+          "upright",
+          "bedroom",
+          "close-miked",
+          "ballad"
+        ],
+        [
+          "street",
+          "drive",
+          "car",
+          "traffic",
+          "corner",
+          "cafe",
+          "coffee",
+          "store",
+          "sign",
+          "seat",
+          "windshield",
+          "headlights",
+          "avenue",
+          "boulevard",
+          "diner",
+          "parking",
+          "light",
+          "town",
+          "block",
+          "sidewalk",
+          "crosswalk",
+          "grocery",
+          "window"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Fresh bedrock acoustic + 9-line narrative arc anchored to concrete local landmarks (grocery store parking lot, empty streetlamp, corner taco truck window), zero repetition of any earlier whiteboard examples.",
+      "answerText": "*(bedroom acoustic piano, fingerpicked rhythm)*\n**[Verse 1]:**\nTurned down my phone and parked outside the grocery store,\nEmpty streetlamp still flickering like our front porch light—\nTaco truck window flashing neon red in the night.\n*She* left me standing there when she closed up shop last week.\n\n**(fade in low rumble bass kick)**\n\n**[Pre-Chorus]:**\nEvery street feels quieter now without her car parked tight.\n\n**(push out louder drums, punchy bassline drop)**\n\n**[Chorus]:**\nOh, why do I keep circling blocks just to drive straight home?\nI know the signs are everywhere but I can't help myself—\nAll these little things remind me how much time I've lost!\n\n**(tighter vocal fold compression, crunchier distorted guitars kicking in)**\n\n**[Verse 2]:**\nCorner bookstore windows glow behind cracked café glass,\nSame bench in the park where we used to sit and laugh too fast—\nNow it looks lonely staring out at the passing rush hour.\nHow does everything hurt even after she says sorry?\n\n**[Bridges & Outro]:**\n(Whisper soft): Maybe tomorrow will break this restless ghost...\n*(piano tails off into lingering silence)*"
+    },
+    {
+      "id": "creative-guts-poppunk",
+      "category": "creative_songwriting",
+      "mode": "lyric",
+      "prompt": "Write an original witty, sarcastic GUTS-style pop-punk song about watching an ex pretend to be a deep indie film bro now.",
+      "latencyMs": 17156,
+      "ttftMs": 840,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "e77e0138-79c1-4fa5-82ca-d48579310e06",
+          "domain": "olivia_lyric",
+          "title": "get him back! (GUTS, Track 8) — Double-Meaning Revenge & Cheerleader Stomp",
+          "topic": "get him back! — Wordplay & Stomping Drums",
+          "sourceUrl": null,
+          "similarity": 0.672662077787952
+        },
+        {
+          "id": "f9bccba0-c854-475b-895e-2bb0a8882969",
+          "domain": "olivia_lyric",
+          "title": "love is embarrassing (GUTS, Track 9) — New-Wave Synth-Rock & Humiliation Comedy",
+          "topic": "love is embarrassing — Brisk Synth-Punk",
+          "sourceUrl": null,
+          "similarity": 0.668557131523051
+        },
+        {
+          "id": "7ef6a376-e5b2-447d-9e3e-d341670c13e9",
+          "domain": "olivia_lyric",
+          "title": "girl i've always been (GUTS (spilled), Track 14) — Country-Folk Swagger & Wry Deflection",
+          "topic": "girl i've always been — Acoustic Twang & Wit",
+          "sourceUrl": null,
+          "similarity": 0.668150826760341
+        },
+        {
+          "id": "e8d77087-860a-4a5c-8ce8-b72ecd5613b8",
+          "domain": "olivia_lyric",
+          "title": "stranger (GUTS (spilled), Track 16) — Grounded Folk Closure & Faded Sting",
+          "topic": "stranger — Quiet Healing & Emotional Distance",
+          "sourceUrl": null,
+          "similarity": 0.664430676988609
+        }
+      ],
+      "thinkingLength": 276,
+      "answerLength": 731,
+      "score": 94,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 24,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "[verse"
+        ],
+        [
+          "[chorus"
+        ],
+        [
+          "guitar",
+          "fuzz",
+          "bass",
+          "punk",
+          "drum",
+          "snare",
+          "power chord"
+        ],
+        [
+          "film",
+          "movie",
+          "cinema",
+          "letterboxd",
+          "a24",
+          "turtleneck",
+          "vinyl",
+          "indie",
+          "director",
+          "criterion",
+          "black-and-white",
+          "black and white",
+          "script",
+          "french",
+          "cigarette",
+          "projector",
+          "theater",
+          "scarf",
+          "book",
+          "coffee",
+          "pretend",
+          "pretentious"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "[bridge"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE (Original Olivia-Rodrigo-Style Pop-Punk Songwriting with Warm Sarcasm)\nAnchor: cold sweat-soaked T-shirt underneath his flannel shirt, neon green water bottle still half-full after four takes, pretending the whole room is an empty alleyway outside a dive bar.",
+      "answerText": "*(stomping snare-pop-punk beat, cold sweat-soaked T-shirt underneath his flannel)*\n**[Verse 1]:**\nI thought I'd moved past this guy,\nBut he walks right up and starts to cry...\nCuts down my shoulder-length hair in front of me!\nNow he pretends the whole world stopped when I left!\n\n*(guttural laugh, crunchier guitar bite)*\n**[Pre-Chorus]:**\nNeon green water bottle still half-full after four takes—\nHe's trying to act like this room is an empty alleyway outside some dive bar!\n\n*(brisk, distorted power chord outro)*\n**[Chorus]:**\nAnd if I could turn back time, boy—I wouldn't even give you a dime!\nYou wore my headphones and pretended you understood!\nSo let it burn until you fade away—\nLook how cool you look standing alone today!"
+    },
+    {
+      "id": "creative-or3-arc",
+      "category": "creative_songwriting",
+      "mode": "lyric",
+      "prompt": "Write an original song following the two-half arc of 'you seem pretty sad for a girl so in love' — starting dizzy and infatuated in Verse 1 and ending exhausted in reality by the Bridge.",
+      "latencyMs": 28516,
+      "ttftMs": 1041,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "df43dfe4-e1e9-457a-ae01-cf79ee213540",
+          "domain": "olivia_lyric",
+          "title": "Stupid Song (OR3, Track 2) — Self-Aware Over-Investment Mid-Infatuation",
+          "topic": "Stupid Song — Single & Infatuation Candor",
+          "sourceUrl": null,
+          "similarity": 0.733870274753431
+        },
+        {
+          "id": "9b41d240-6af0-412a-b2f8-ecd12063ca03",
+          "domain": "olivia_lyric",
+          "title": "Begged (OR3, Track 9) — Asymmetrical Longing & Second-Half Descent",
+          "topic": "Begged — Pleading & Aftermath",
+          "sourceUrl": null,
+          "similarity": 0.742917240890821
+        },
+        {
+          "id": "cd847d93-1c1c-467d-a1f7-3e700a5daa85",
+          "domain": "olivia_lyric",
+          "title": "Cigarette Smoke (OR3, Track 13) — Atmospheric Closer & Smoky Afterimage",
+          "topic": "Cigarette Smoke — Album Closer",
+          "sourceUrl": null,
+          "similarity": 0.72968024539425
+        },
+        {
+          "id": "e0a94182-8ef6-4a4f-85cc-6f61126b5eeb",
+          "domain": "olivia_lyric",
+          "title": "My Way (OR3, Track 6) — Agency vs. Surrender Mid-Album Friction",
+          "topic": "My Way — Mid-Album Turning Point",
+          "sourceUrl": null,
+          "similarity": 0.743705675463485
+        }
+      ],
+      "thinkingLength": 207,
+      "answerLength": 1594,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "[verse"
+        ],
+        [
+          "[chorus"
+        ],
+        [
+          "[bridge"
+        ],
+        [
+          "dizzy",
+          "spark",
+          "rush",
+          "sun",
+          "neon",
+          "sweet",
+          "summer",
+          "june",
+          "laugh",
+          "smile",
+          "glow",
+          "honey",
+          "spin",
+          "heartbeat",
+          "blush",
+          "kiss",
+          "cherry",
+          "thrill",
+          "all-in",
+          "infatuat"
+        ],
+        [
+          "tired",
+          "exhaust",
+          "quiet",
+          "cold",
+          "empty",
+          "bruise",
+          "alone",
+          "lonely",
+          "wait",
+          "ghost",
+          "smoke",
+          "heavy",
+          "ache",
+          "still",
+          "shrink",
+          "shadow",
+          "midnight",
+          "rain",
+          "silent"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Grounded Diary Detail / Two-Half Arc.\nStructure: [V1: Infatuation & Dizzy Rush] -> [Prechorus: Tiny Red Flags] -> [Chorus: Total Devotion] -> [V2: Exposing Reality] -> [Bridge: Exhaustion].",
+      "answerText": "*(pensive fingerpicked acoustic guitar, soft fade-up)*\n\n**[Verse 1]:**\n*(brightly colored kitchenette table, cold chicken salad sandwich left open next to his phone)*\nI'm reading your late-night DM thread like it's poetry,\nWatching your profile picture blink right out of sync with my coffee.\nYour face won't stop flashing in the dark while I pretend there was nothing—\nThis is how stupid I am when you walk back through the door.\n\n**[Pre-Chorus]:**\n*(ticking alarm clock, single folded receipt peeking from his pocket)*\nTiny red flags tucked neatly behind my belt—I knew better.\nThere wasn't supposed to be anyone else waiting at midnight!\nBut the pulse of the bedroom hummed louder than the alarm,\nAnd now here we sit with mismatched shoes on opposite sides of the frame.\n\n**[Chorus]:**\n*(swelling synth swell and tight handclaps)*\nIt doesn't feel funny anymore, I don't even laugh!\nAll this infatuation just made me look silly!\nWe were promised fireworks—but instead, there's only static silence.\nWhen did I get lost in someone else's rhythm?\n\n**[Verse 2]:**\n*(parking garage light reflecting off silver sports car parked outside)*\nParking lot receipts scatter like confetti when I leave him standing alone;\nHis jacket hangs stiff and awkward halfway on the dining room chair.\nI can see the whole empty apartment staring straight back at us—\nIs that really why I kept whispering promises like vows until they froze?\n\n**[Bridge]:**\n*(thunderous kick drum crescendo, voice cracking)*\nWhat am I doing? How did I end up looking tired?\nLike every good thing always needs me to turn around faster!"
+    },
+    {
+      "id": "creative-workshop-rewrite",
+      "category": "creative_songwriting",
+      "mode": "lyric",
+      "prompt": "Make that chorus sharper and less repetitive — use concrete late-night details and give me a devastating bridge twist",
+      "latencyMs": 7212,
+      "ttftMs": 1001,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "8f3116de-2ed0-4d39-a4ef-d5fe5b6fa8b8",
+          "domain": "olivia_lyric",
+          "title": "drivers license (SOUR, Track 3) — Bridge Escalation & Suburban Specificity",
+          "topic": "drivers license — Structure & Motifs",
+          "sourceUrl": null,
+          "similarity": 0.703329251041015
+        },
+        {
+          "id": "e77e0138-79c1-4fa5-82ca-d48579310e06",
+          "domain": "olivia_lyric",
+          "title": "get him back! (GUTS, Track 8) — Double-Meaning Revenge & Cheerleader Stomp",
+          "topic": "get him back! — Wordplay & Stomping Drums",
+          "sourceUrl": null,
+          "similarity": 0.703705462855589
+        },
+        {
+          "id": "40d2272b-6abd-4f2b-a61d-97dfbec9494c",
+          "domain": "olivia_lyric",
+          "title": "making the bed (GUTS, Track 6) — Self-Sabotage & Post-Fame Exhaustion",
+          "topic": "making the bed — Introspective Rock Build",
+          "sourceUrl": null,
+          "similarity": 0.69416824827252
+        },
+        {
+          "id": "f3c529bb-f0a5-4d18-83f8-112da2790600",
+          "domain": "olivia_lyric",
+          "title": "lacy (GUTS, Track 4) — Dreamy Acoustic Envy & Devotional Blur",
+          "topic": "lacy — Intimate Obsession & Acoustic Harmonies",
+          "sourceUrl": null,
+          "similarity": 0.693106311225476
+        }
+      ],
+      "thinkingLength": 106,
+      "answerLength": 309,
+      "score": 80,
+      "grade": "B",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 10,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "[chorus"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "[bridge"
+        ],
+        [
+          "2 a.m.",
+          "3 a.m.",
+          "1 a.m.",
+          "midnight",
+          "night",
+          "dark",
+          "ceiling",
+          "streetlamp",
+          "streetlight",
+          "porch",
+          "kitchen",
+          "fridge",
+          "lamp",
+          "glow",
+          "phone",
+          "screen",
+          "headlights",
+          "radiator",
+          "sink",
+          "alarm",
+          "moon",
+          "curb",
+          "hallway",
+          "window"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Rewrite chorus without repeating itself, add vivid late-night imagery and bridge climax.",
+      "answerText": "[Chorus]\n*close-miked piano and fluttering backup*\nWe watched the city turn gray at 4 AM\nHolding onto hope when there wasn't anything left to save!\n\n*(sudden burst of crashing guitar and explosive vocals)*\nI kept waiting for you outside the coffee shop\nWhen the cold drip coffee told me you had moved on fast."
+    },
+    {
+      "id": "creative-math-crossover",
+      "category": "creative_songwriting",
+      "mode": "lyric",
+      "prompt": "Write an original Olivia-Rodrigo-style verse, chorus, and bridge that weaves a mathematical metaphor (like asymptotes never quite touching or an unbroken invariant) into unrequited love.",
+      "latencyMs": 18084,
+      "ttftMs": 912,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.685113465856194
+        },
+        {
+          "id": "a2d85394-db48-48b7-9f60-b48de105dd14",
+          "domain": "olivia_lyric",
+          "title": "logical (GUTS, Track 7) — Gaslighting Piano Waltz & Broken Arithmetic",
+          "topic": "logical — Emotional Manipulation & Irrational Love",
+          "sourceUrl": null,
+          "similarity": 0.681476871241169
+        },
+        {
+          "id": "eb47ca40-e54e-4118-b13d-cdfab69b1dfb",
+          "domain": "olivia_lyric",
+          "title": "U + Me = <3 (OR3, Track 5) — Deceptively Sweet Devotion Equation",
+          "topic": "U + Me = <3 — Early Devotion & Fragile Symmetry",
+          "sourceUrl": null,
+          "similarity": 0.691527676272241
+        },
+        {
+          "id": "e0a94182-8ef6-4a4f-85cc-6f61126b5eeb",
+          "domain": "olivia_lyric",
+          "title": "My Way (OR3, Track 6) — Agency vs. Surrender Mid-Album Friction",
+          "topic": "My Way — Mid-Album Turning Point",
+          "sourceUrl": null,
+          "similarity": 0.682298611690779
+        }
+      ],
+      "thinkingLength": 194,
+      "answerLength": 915,
+      "score": 94,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 24,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "[verse"
+        ],
+        [
+          "[bridge"
+        ],
+        [
+          "asymptote",
+          "invariant",
+          "monoton",
+          "limit",
+          "tangent",
+          "curve",
+          "axis",
+          "axes",
+          "equation",
+          "graph",
+          "line",
+          "converge",
+          "parallel",
+          "proof",
+          "distance",
+          "epsilon",
+          "function",
+          "slope"
+        ],
+        [
+          "love",
+          "heart",
+          "touch",
+          "close",
+          "near",
+          "reach",
+          "wait",
+          "alone",
+          "kiss",
+          "miss",
+          "eyes",
+          "door",
+          "hand",
+          "want",
+          "never",
+          "stay"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "[chorus"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Ground zero: Asymptote Math Metaphor + Unrequited Love. Structure: Verse -> Pre-Chorus -> Chord Change -> Bridge Twist (math diverges suddenly, personal pain remains constant).",
+      "answerText": "*(slow acoustic guitar picking over light brushwood percussion)*\n\n[Verse 1]\nThe graph on my homework looks like a dead-end street—I know,\nBut I'm still walking toward it because my brain forgot to meet!\nI keep plotting points along x^2 minus one without a care,\nAnd here you stand beside me saying nothing but yeah, yeah, yeah...\n\n[Pre-Chorus]\n*whispered pedal steel enters softly*\nEven if I draw those limits tighter than the seams of this sweater...\n...that gap between our hands won't get narrower tonight!\n\n[Chord Change]\n*(picking swells sharply and locks onto a ringing open E chord)*\n\n[Bridge]\n*(vocal explodes with sudden clarity after repeating the pre-chorus twice)*\nWait! Did you notice how the curve approaches zero faster?\nThat doesn't mean anything crosses—the distance stays the same!\nIn calculus class last week, my textbook had no shame.\nIt said there isn't always closure; sometimes you just lose."
+    }
+  ]
+}

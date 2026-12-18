@@ -12,7 +12,7 @@ export const PROOF_MODE_OMISSION_NOTE =
 
 const OPEN_THINK_TAG = "<think>";
 const CLOSE_THINK_TAG = "</think>";
-const DEFAULT_MODEL = "honeybee-qwen-3b";
+const DEFAULT_MODEL = "honeybee-qwen-7b";
 const DEFAULT_WAKING_MS = 2500;
 
 export class InferenceConfigError extends Error {
@@ -527,8 +527,11 @@ export async function streamHoneybeeCompletion(
         messages,
         stream: true,
         temperature:
-          input.temperature ?? (input.mode === "proof" ? 0.35 : 0.7),
-        max_tokens: input.maxTokens ?? 1200,
+          input.temperature ?? (input.mode === "proof" ? 0.3 : 0.85),
+        top_p: input.topP ?? (input.mode === "proof" ? 0.85 : 0.92),
+        repetition_penalty:
+          input.repetitionPenalty ?? (input.mode === "proof" ? 1.05 : 1.15),
+        max_tokens: input.maxTokens ?? (input.mode === "proof" ? 1200 : 1400),
       }),
     });
 

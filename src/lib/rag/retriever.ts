@@ -99,6 +99,19 @@ const GENERIC_QUERY_TOKENS = new Set([
 
 const SOFT_TOPIC_TOKENS = new Set(["beginner", "youtube", "video", "videos"]);
 
+const CP_OR_VIDEO_INTENT_RE =
+  /\b(leetcode|codeforces|youtube|video|videos|tutorial|tutorials|beginner|roadmap|two pointers|sliding window|binary search|prefix sum|dynamic programming|\bdp\b|knapsack|coin change|house robber|bfs|dfs|topological|kahn|monotonic|greedy|subarray|course schedule|islands)\b/i;
+
+function isCpTutorialChunk(
+  chunk: Pick<SeedCorpusEntry | KnowledgeChunk, "domain" | "sourceUrl">
+): boolean {
+  return (
+    chunk.domain === "cp_math" &&
+    Boolean(chunk.sourceUrl) &&
+    /youtube\.com|youtu\.be|tle-eliminators/i.test(chunk.sourceUrl ?? "")
+  );
+}
+
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -328,7 +341,15 @@ export function rankSeedChunksByQuery(
     return a.idx - b.idx;
   });
 
-  return scored.slice(0, Math.max(1, matchCount)).map((item) => item.chunk);
+  const hasCpOrVideoIntent = CP_OR_VIDEO_INTENT_RE.test(cleanQuery);
+  const finalScored =
+    domain === "cp_math" &&
+    !hasCpOrVideoIntent &&
+    scored.some((item) => !isCpTutorialChunk(item.chunk))
+      ? scored.filter((item) => !isCpTutorialChunk(item.chunk))
+      : scored;
+
+  return finalScored.slice(0, Math.max(1, matchCount)).map((item) => item.chunk);
 }
 
 export type EmbeddingTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
@@ -656,18 +677,54 @@ export async function retrieveKnowledge(
       const mapped = (data as RawKnowledgeRow[]).map((row) =>
         mapRowToKnowledgeChunk(row, 0)
       );
-      const filtered = mapped.filter((chunk) => {
-        const lexical = scoreChunkAgainstQuery(chunk, cleanQuery);
-        if (isStrongLexicalMatch(lexical)) {
-          return true;
+      const filtered = mapped
+        .map((chunk, idx) => {
+          const lexical = scoreChunkAgainstQuery(chunk, cleanQuery);
+          const strong = isStrongLexicalMatch(lexical);
+          const tutorialChunk = isCpTutorialChunk(chunk);
+
+          let passes = false;
+          if (chunk.domain === "cp_math") {
+            passes = tutorialChunk
+              ? strong
+              : strong || (queryEmbedding !== null && chunk.similarity >= 0.72);
+          } else {
+            passes =
+              strong || (queryEmbedding !== null && chunk.similarity >= 0.55);
+          }
+
+          return passes ? { chunk, lexical, strong, idx } : null;
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null);
+
+      filtered.sort((a, b) => {
+        const phraseDiff =
+          (b.lexical.phraseMatches > 0 ? 1 : 0) -
+          (a.lexical.phraseMatches > 0 ? 1 : 0);
+        if (phraseDiff !== 0) {
+          return phraseDiff;
         }
-        if (queryEmbedding !== null && chunk.similarity >= 0.45) {
-          return true;
+        const lexicalDiff =
+          (b.strong ? b.lexical.rawScore : 0) -
+          (a.strong ? a.lexical.rawScore : 0);
+        if (lexicalDiff !== 0) {
+          return lexicalDiff;
         }
-        return false;
+        if (b.chunk.similarity !== a.chunk.similarity) {
+          return b.chunk.similarity - a.chunk.similarity;
+        }
+        return a.idx - b.idx;
       });
 
-      return filtered.slice(0, matchCount);
+      const hasCpOrVideoIntent = CP_OR_VIDEO_INTENT_RE.test(cleanQuery);
+      const finalFiltered =
+        params.domain === "cp_math" &&
+        !hasCpOrVideoIntent &&
+        filtered.some((item) => !isCpTutorialChunk(item.chunk))
+          ? filtered.filter((item) => !isCpTutorialChunk(item.chunk))
+          : filtered;
+
+      return finalFiltered.slice(0, matchCount).map((item) => item.chunk);
     }
   } catch {
     // Fall through to domain table keyword ranking
@@ -678,7 +735,7 @@ export async function retrieveKnowledge(
       .from("hb_knowledge_chunks")
       .select("id, domain, title, topic, content, source_url, metadata")
       .eq("domain", params.domain)
-      .limit(100);
+      .limit(250);
 
     if (!tableError && Array.isArray(domainRows) && domainRows.length > 0) {
       const mapped = (domainRows as RawKnowledgeRow[]).map((r) =>

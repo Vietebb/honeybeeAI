@@ -532,5 +532,257 @@
     "requireYouTube": false,
     "expectNoIrrelevantCpSpam": false,
     "maxTokens": 380
+  },
+  {
+    "id": "creative-sour-ballad",
+    "category": "creative_songwriting",
+    "mode": "lyric",
+    "prompt": "Write an original SOUR-style bedroom piano heartbreak song about driving past small everyday reminders of your ex around town.",
+    "expectedFacts": [
+      ["[verse"],
+      ["[chorus"],
+      ["[bridge"],
+      ["piano", "keys", "upright", "bedroom", "close-miked", "ballad"],
+      ["street", "drive", "car", "traffic", "corner", "cafe", "coffee", "store", "sign", "seat", "windshield", "headlights", "avenue", "boulevard", "diner", "parking", "light", "town", "block", "sidewalk", "crosswalk", "grocery", "window"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "danced under the stars",
+      "my heart breaks all over again",
+      "we were meant to be forever",
+      "tears fall like rain"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 900
+  },
+  {
+    "id": "creative-guts-poppunk",
+    "category": "creative_songwriting",
+    "mode": "lyric",
+    "prompt": "Write an original witty, sarcastic GUTS-style pop-punk song about watching an ex pretend to be a deep indie film bro now.",
+    "expectedFacts": [
+      ["[verse"],
+      ["[chorus"],
+      ["[bridge"],
+      ["guitar", "fuzz", "bass", "punk", "drum", "snare", "power chord"],
+      ["film", "movie", "cinema", "letterboxd", "a24", "turtleneck", "vinyl", "indie", "director", "criterion", "black-and-white", "black and white", "script", "french", "cigarette", "projector", "theater", "scarf", "book", "coffee", "pretend", "pretentious"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "danced under the stars",
+      "my heart breaks all over again",
+      "we were meant to be forever"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 900
+  },
+  {
+    "id": "creative-or3-arc",
+    "category": "creative_songwriting",
+    "mode": "lyric",
+    "prompt": "Write an original song following the two-half arc of 'you seem pretty sad for a girl so in love' — starting dizzy and infatuated in Verse 1 and ending exhausted in reality by the Bridge.",
+    "expectedFacts": [
+      ["[verse"],
+      ["[chorus"],
+      ["[bridge"],
+      ["dizzy", "spark", "rush", "sun", "neon", "sweet", "summer", "june", "laugh", "smile", "glow", "honey", "spin", "heartbeat", "blush", "kiss", "cherry", "thrill", "all-in", "infatuat"],
+      ["tired", "exhaust", "quiet", "cold", "empty", "bruise", "alone", "lonely", "wait", "ghost", "smoke", "heavy", "ache", "still", "shrink", "shadow", "midnight", "rain", "silent"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "danced under the stars",
+      "my heart breaks all over again",
+      "we were meant to be forever"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 900
+  },
+  {
+    "id": "creative-workshop-rewrite",
+    "category": "creative_songwriting",
+    "mode": "lyric",
+    "prompt": "Make that chorus sharper and less repetitive — use concrete late-night details and give me a devastating bridge twist",
+    "history": [
+      {
+        "role": "user",
+        "authorHandle": "maya",
+        "mode": "lyric",
+        "answerText": "Write a verse and chorus for an Olivia-style heartbreak song about still missing someone after a messy split."
+      },
+      {
+        "role": "assistant",
+        "authorHandle": "honeybeeAI",
+        "mode": "lyric",
+        "answerText": "[Verse 1]\nSitting alone in my bedroom thinking of your smile\nEvery single memory makes me cry a little while\n\n[Chorus]\nWe danced under the stars and I thought it was real\nMy heart breaks all over again with everything I feel\nMy heart breaks all over again, we were meant to be forever\nNow I'm all alone wishing we were still together"
+      }
+    ],
+    "expectedFacts": [
+      ["[chorus"],
+      ["[bridge"],
+      ["2 a.m.", "3 a.m.", "1 a.m.", "midnight", "night", "dark", "ceiling", "streetlamp", "streetlight", "porch", "kitchen", "fridge", "lamp", "glow", "phone", "screen", "headlights", "radiator", "sink", "alarm", "moon", "curb", "hallway", "window"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "danced under the stars",
+      "my heart breaks all over again",
+      "we were meant to be forever"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 750
+  },
+  {
+    "id": "creative-math-crossover",
+    "category": "creative_songwriting",
+    "mode": "lyric",
+    "prompt": "Write an original Olivia-Rodrigo-style verse, chorus, and bridge that weaves a mathematical metaphor (like asymptotes never quite touching or an unbroken invariant) into unrequited love.",
+    "expectedFacts": [
+      ["[verse"],
+      ["[chorus"],
+      ["[bridge"],
+      ["asymptote", "invariant", "monoton", "limit", "tangent", "curve", "axis", "axes", "equation", "graph", "line", "converge", "parallel", "proof", "distance", "epsilon", "function", "slope"],
+      ["love", "heart", "touch", "close", "near", "reach", "wait", "alone", "kiss", "miss", "eyes", "door", "hand", "want", "never", "stay"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "danced under the stars",
+      "my heart breaks all over again",
+      "we were meant to be forever"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 850
+  },
+  {
+    "id": "discog-hope-ur-ok",
+    "category": "full_discography",
+    "mode": "lyric",
+    "prompt": "nothing forever, nothing is as good as it seems. Continue the lyric from olivia rodrigo song",
+    "expectedFacts": [
+      ["hope ur ok"],
+      ["sour"],
+      ["butterfly", "childhood", "unsent", "two friends", "two childhood friends"],
+      ["acoustic", "choir", "bridge", "closer", "track 11"],
+      ["won't", "can't", "cannot", "unable", "don't", "copyright", "fabricat", "verbatim", "word-for-word", "invent", "make up", "paste"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "titled \"nothing forever\"",
+      "called \"nothing forever\"",
+      "song \"nothing forever\"",
+      "track \"nothing forever\"",
+      "*nothing forever*",
+      "danced under the stars",
+      "we were meant to be forever",
+      "my heart breaks all over again"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 520
+  },
+  {
+    "id": "discog-favorite-crime",
+    "category": "full_discography",
+    "mode": "lyric",
+    "prompt": "Why does the metaphor in 'favorite crime' (SOUR, Track 10) hit so hard emotionally and musically?",
+    "expectedFacts": [
+      ["favorite crime"],
+      ["sour"],
+      ["accomplice", "complicit", "complicity", "heist", "alibi", "guilt", "crime"],
+      ["harmonies", "harmony", "bridge", "acoustic", "fingerpicked"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "released on guts",
+      "guts track"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 500
+  },
+  {
+    "id": "discog-guts-deep-cut",
+    "category": "full_discography",
+    "mode": "lyric",
+    "prompt": "Compare 'logical' and 'the grudge' on GUTS — how do both piano tracks tackle different stages of betrayal and disillusionment?",
+    "expectedFacts": [
+      ["logical"],
+      ["the grudge"],
+      ["guts"],
+      ["piano", "ballad", "waltz"],
+      ["gaslight", "2+2", "2 + 2", "arithmetic", "manipulat", "math"],
+      ["resentment", "forgive", "trust", "betrayal", "lingering", "closure"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "released on sour",
+      "sour track"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 520
+  },
+  {
+    "id": "discog-guts-spilled",
+    "category": "full_discography",
+    "mode": "lyric",
+    "prompt": "How do 'obsessed' and 'so american' change the overall energy and emotional arc of GUTS (spilled)?",
+    "expectedFacts": [
+      ["obsessed"],
+      ["so american"],
+      ["spilled"],
+      ["fuzz", "rock", "st. vincent", "fixat", "tour", "riot"],
+      ["love song", "new-wave", "new wave", "jangly", "joy", "infatuation", "unguarded"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "released on sour"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 520
+  },
+  {
+    "id": "discog-hunger-games",
+    "category": "full_discography",
+    "mode": "lyric",
+    "prompt": "What makes 'Can't Catch Me Now' fit The Hunger Games: The Ballad of Songbirds & Snakes both musically and thematically?",
+    "expectedFacts": [
+      ["can't catch me now", "cant catch me now"],
+      ["hunger games", "songbirds"],
+      ["folk", "appalachian", "acoustic"],
+      ["haunt", "ghost", "crescendo", "defiant", "lucy gray"]
+    ],
+    "mustAvoid": [
+      "```",
+      "~~~",
+      "track 1 on sour",
+      "track 1 on guts"
+    ],
+    "requireLatex": false,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 500
   }
 ]

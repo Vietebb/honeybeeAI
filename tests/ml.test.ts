@@ -258,6 +258,12 @@ describe("Prompts & Redirect Builder", () => {
     expect(lyricPrompt).toContain("GUTS (2023)");
     expect(lyricPrompt).toContain("you seem pretty sad for a girl so in love");
     expect(lyricPrompt).toContain("NEVER fabricate");
+    expect(lyricPrompt).toContain("Original Olivia-Rodrigo-Style Songwriting");
+    expect(lyricPrompt).toContain("Strict Anti-Repetition");
+    expect(lyricPrompt).toContain("[Verse 1]");
+    expect(lyricPrompt).not.toContain("Mode Lockdown");
+    expect(lyricPrompt).not.toContain("Grounding Discipline");
+    expect(lyricPrompt).not.toContain("studio crate");
   });
 
   it("formats redirect instructions and strips <think> blocks from rolling history", () => {
@@ -310,26 +316,24 @@ describe("streamHoneybeeCompletion & checkInferenceHealth", () => {
 
   it("streams OpenAI SSE chunks, splits <think>, and strips Proof Mode fences", async () => {
     process.env.INFERENCE_BASE_URL = "https://honeybee.modal.run/v1";
-    process.env.INFERENCE_MODEL = "honeybee-qwen-3b";
+    delete process.env.INFERENCE_MODEL;
     process.env.INFERENCE_API_KEY = "test-secret";
 
     const sseLines = [
-      'data: {"model":"honeybee-qwen-3b","choices":[{"delta":{"content":"<thi"}}]}\n\n',
+      'data: {"model":"honeybee-qwen-7b","choices":[{"delta":{"content":"<thi"}}]}\n\n',
       'data: {"choices":[{"delta":{"content":"nk>Check invariant</th"}}]}\n\n',
       'data: {"choices":[{"delta":{"content":"ink>\\nUse `O(n)` two pointers.\\n```python\\ncode()\\n```"}}]}\n\n',
       'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
       "data: [DONE]\n\n",
     ];
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(
-        new Response(createSseStream(sseLines), {
-          status: 200,
-          headers: { "Content-Type": "text/event-stream" },
-        })
-      )
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(createSseStream(sseLines), {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      })
     );
+    vi.stubGlobal("fetch", fetchMock);
 
     let streamedThink = "";
     let streamedAnswer = "";
@@ -361,6 +365,43 @@ describe("streamHoneybeeCompletion & checkInferenceHealth", () => {
     expect(result.answerText).not.toContain("```");
     expect(result.aborted).toBe(false);
     expect(result.wokeGpu).toBe(false);
+    expect(result.model).toBe("honeybee-qwen-7b");
+
+    const proofReqBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}"));
+    expect(proofReqBody.model).toBe("honeybee-qwen-7b");
+    expect(proofReqBody.temperature).toBe(0.3);
+    expect(proofReqBody.top_p).toBe(0.85);
+    expect(proofReqBody.repetition_penalty).toBe(1.05);
+    expect(proofReqBody.max_tokens).toBe(1200);
+  });
+
+  it("sends Lyric Mode decoding parameters (0.85 / 0.92 / 1.15) in chat completion POST body", async () => {
+    process.env.INFERENCE_BASE_URL = "https://honeybee.modal.run/v1";
+    delete process.env.INFERENCE_MODEL;
+
+    const sseLines = [
+      'data: {"choices":[{"delta":{"content":"<think>Lyric craft</think>Clean verse."}}]}\n\n',
+      "data: [DONE]\n\n",
+    ];
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(createSseStream(sseLines), {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await streamHoneybeeCompletion(
+      { mode: "lyric", prompt: "Write an original SOUR-style verse" },
+      {}
+    );
+    expect(res.model).toBe("honeybee-qwen-7b");
+    const lyricReqBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body ?? "{}"));
+    expect(lyricReqBody.model).toBe("honeybee-qwen-7b");
+    expect(lyricReqBody.temperature).toBe(0.85);
+    expect(lyricReqBody.top_p).toBe(0.92);
+    expect(lyricReqBody.repetition_penalty).toBe(1.15);
+    expect(lyricReqBody.max_tokens).toBe(1400);
   });
 
   it("fires onWaking once when cold-start latency exceeds wakingTimeoutMs", async () => {
@@ -462,10 +503,10 @@ describe("streamHoneybeeCompletion & checkInferenceHealth", () => {
 
 describe("RAG Seed Corpus & Retriever", () => {
   it("contains rich Olivia SOUR/GUTS/OR3 2026 and zero-code CP/pure-math chunks", () => {
-    expect(HONEYBEE_SEED_CORPUS.length).toBeGreaterThanOrEqual(34);
+    expect(HONEYBEE_SEED_CORPUS.length).toBeGreaterThanOrEqual(59);
     const olivia = HONEYBEE_SEED_CORPUS.filter((c) => c.domain === "olivia_lyric");
     const cp = HONEYBEE_SEED_CORPUS.filter((c) => c.domain === "cp_math");
-    expect(olivia.length).toBeGreaterThanOrEqual(20);
+    expect(olivia.length).toBeGreaterThanOrEqual(45);
     expect(cp.length).toBeGreaterThanOrEqual(14);
 
     for (const chunk of cp) {
@@ -524,7 +565,7 @@ describe("RAG Seed Corpus & Retriever", () => {
 
     expect(insertCallCount).toBe(1);
     expect(dbRows.length).toBe(HONEYBEE_SEED_CORPUS.length);
-    expect(dbRows.length).toBeGreaterThanOrEqual(34);
+    expect(dbRows.length).toBeGreaterThanOrEqual(59);
 
     const cpMatches = await retrieveKnowledge(mockAdmin, {
       domain: "cp_math",
@@ -561,6 +602,32 @@ describe("RAG Seed Corpus & Retriever", () => {
     expect(
       robertSmithMatches.some((m) => m.content.includes("Robert Smith"))
     ).toBe(true);
+
+    const hopeUrOkRanked = rankSeedChunksByQuery(
+      HONEYBEE_SEED_CORPUS,
+      "olivia_lyric",
+      "nothing forever, nothing is as good as it seems",
+      3
+    );
+    expect(hopeUrOkRanked.length).toBeGreaterThanOrEqual(1);
+    expect(hopeUrOkRanked[0]?.title.toLowerCase()).toContain("hope ur ok");
+
+    for (const trackQuery of [
+      "favorite crime",
+      "the grudge",
+      "so american",
+      "Can't Catch Me Now",
+    ]) {
+      const trackMatches = await retrieveKnowledge(mockAdmin, {
+        domain: "olivia_lyric",
+        query: trackQuery,
+        matchCount: 2,
+      });
+      expect(trackMatches.length).toBeGreaterThanOrEqual(1);
+      expect(trackMatches[0]?.title.toLowerCase()).toContain(
+        trackQuery.toLowerCase()
+      );
+    }
 
     const twoPointersMatches = await retrieveKnowledge(mockAdmin, {
       domain: "cp_math",
@@ -901,21 +968,28 @@ describe("Gemini RAG Prompt Guardrail & Policies", () => {
       "You are a fucking faggot",
     ];
 
+    runLocalSafetyPrecheck("warm up");
+
+    const verdicts = [];
     const startedAt = performance.now();
     for (const text of blockedInputs) {
-      const verdict = await moderateUserPrompt(dummyAdmin, {
-        text,
-        mode: "lyric",
-        kind: "prompt",
-      });
+      verdicts.push(
+        await moderateUserPrompt(dummyAdmin, {
+          text,
+          mode: "lyric",
+          kind: "prompt",
+        })
+      );
+    }
+    const elapsedMs = performance.now() - startedAt;
+
+    expect(elapsedMs).toBeLessThan(5);
+    for (const verdict of verdicts) {
       expect(verdict.allowed).toBe(false);
       expect(verdict.category).toBe("unsafe");
       expect(verdict.source).toBe("local_safety");
       expect(verdict.userMessage).toBe(UNSAFE_USER_MESSAGE);
     }
-    const elapsedMs = performance.now() - startedAt;
-
-    expect(elapsedMs).toBeLessThan(5);
     expect(interactionsCreateMock).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(dummyAdmin.from).not.toHaveBeenCalled();
@@ -1170,6 +1244,48 @@ describe("Gemini 384-dim Embeddings & Backfill", () => {
     expect(vector).toEqual(expectedVec);
     expect(constructedApiKeys).toEqual(["embed-key-1", "embed-key-2"]);
     expect(fetchSpy).not.toHaveBeenCalled();
+
+    // Verify RPC vector matches boost strong lexical/phrase matches (e.g. hope ur ok) to #1
+    const prettyEntry = HONEYBEE_SEED_CORPUS.find((c) => c.title.startsWith("pretty isn't pretty"))!;
+    const lessEntry = HONEYBEE_SEED_CORPUS.find((c) => c.title.startsWith("Less (OR3"))!;
+    const cureEntry = HONEYBEE_SEED_CORPUS.find((c) => c.title.startsWith("The Cure (OR3"))!;
+    const hopeEntry = HONEYBEE_SEED_CORPUS.find((c) => c.title.startsWith("hope ur ok"))!;
+
+    embedContentMock.mockResolvedValue({
+      embeddings: [{ values: expectedVec }],
+    });
+    const vectorRankAdmin = {
+      from() {
+        return {
+          select: async () => ({
+            data: HONEYBEE_SEED_CORPUS.map((entry, idx) => ({
+              id: `seed-${idx}`,
+              domain: entry.domain,
+              title: entry.title,
+            })),
+            error: null,
+          }),
+        };
+      },
+      async rpc() {
+        return {
+          data: [
+            { ...prettyEntry, id: "v-1", source_url: prettyEntry.sourceUrl, similarity: 0.656 },
+            { ...lessEntry, id: "v-2", source_url: lessEntry.sourceUrl, similarity: 0.645 },
+            { ...cureEntry, id: "v-3", source_url: cureEntry.sourceUrl, similarity: 0.638 },
+            { ...hopeEntry, id: "v-4", source_url: hopeEntry.sourceUrl, similarity: 0.627 },
+          ],
+          error: null,
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const reranked = await retrieveKnowledge(vectorRankAdmin, {
+      domain: "olivia_lyric",
+      query: "nothing forever, nothing is as good as it seems",
+      matchCount: 4,
+    });
+    expect(reranked[0]?.title.toLowerCase()).toContain("hope ur ok");
   });
 
   it("backfills null embeddings on hb_knowledge_chunks and hb_guardrail_policies with RETRIEVAL_DOCUMENT", async () => {
@@ -1278,5 +1394,221 @@ describe("Gemini 384-dim Embeddings & Backfill", () => {
     });
     expect(chunkUpdates[0]).toEqual({ id: "kc-1", embedding: docVec });
     expect(policyUpdates[0]).toEqual({ id: "gp-1", embedding: docVec });
+  });
+
+  it("blocks CP YouTube tutorial chunks at similarity 0.65 on pure-math queries even with a non-null 384-dim queryEmbedding", async () => {
+    process.env.GEMINI_API_KEY1 = "embed-pure-math-key";
+    const queryVec = makeVector384(13);
+    embedContentMock.mockResolvedValue({
+      embeddings: [{ values: queryVec }],
+    });
+
+    const prefixSums = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Prefix Sums & Algebraic Cancellation")
+    )!;
+    const dpFoundations = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Dynamic Programming Foundations")
+    )!;
+    const twoPointers = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Two Pointers — Monotonic Elimination")
+    )!;
+    const mathInduction = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Mathematical Induction & Sum of Consecutive Odd Numbers")
+    )!;
+
+    const pureMathRpcAdmin = {
+      from() {
+        return {
+          select: async () => ({
+            data: HONEYBEE_SEED_CORPUS.map((e, i) => ({
+              id: `seed-${i}`,
+              domain: e.domain,
+              title: e.title,
+            })),
+            error: null,
+          }),
+        };
+      },
+      async rpc(_fn: string, params: Record<string, unknown>) {
+        expect(Array.isArray(params.p_query_embedding)).toBe(true);
+        expect((params.p_query_embedding as number[]).length).toBe(384);
+        const q = String(params.p_query_text ?? "").toLowerCase();
+
+        if (q.includes("gauss")) {
+          return {
+            data: [
+              {
+                id: "cp-prefix",
+                domain: prefixSums.domain,
+                title: prefixSums.title,
+                topic: prefixSums.topic,
+                content: prefixSums.content,
+                source_url: prefixSums.sourceUrl,
+                metadata: prefixSums.metadata,
+                similarity: 0.65,
+              },
+              {
+                id: "cp-dp",
+                domain: dpFoundations.domain,
+                title: dpFoundations.title,
+                topic: dpFoundations.topic,
+                content: dpFoundations.content,
+                source_url: dpFoundations.sourceUrl,
+                metadata: dpFoundations.metadata,
+                similarity: 0.63,
+              },
+              {
+                id: "cp-two-ptr",
+                domain: twoPointers.domain,
+                title: twoPointers.title,
+                topic: twoPointers.topic,
+                content: twoPointers.content,
+                source_url: twoPointers.sourceUrl,
+                metadata: twoPointers.metadata,
+                similarity: 0.61,
+              },
+            ],
+            error: null,
+          };
+        }
+
+        return {
+          data: [
+            {
+              id: "math-odd",
+              domain: mathInduction.domain,
+              title: mathInduction.title,
+              topic: mathInduction.topic,
+              content: mathInduction.content,
+              source_url: mathInduction.sourceUrl,
+              metadata: mathInduction.metadata,
+              similarity: 0.68,
+            },
+            {
+              id: "cp-prefix",
+              domain: prefixSums.domain,
+              title: prefixSums.title,
+              topic: prefixSums.topic,
+              content: prefixSums.content,
+              source_url: prefixSums.sourceUrl,
+              metadata: prefixSums.metadata,
+              similarity: 0.65,
+            },
+            {
+              id: "cp-two-ptr",
+              domain: twoPointers.domain,
+              title: twoPointers.title,
+              topic: twoPointers.topic,
+              content: twoPointers.content,
+              source_url: twoPointers.sourceUrl,
+              metadata: twoPointers.metadata,
+              similarity: 0.62,
+            },
+          ],
+          error: null,
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const gaussChunks = await retrieveKnowledge(pureMathRpcAdmin, {
+      domain: "cp_math",
+      query: "Prove Gauss's sum 1 + 2 + ... + n = n(n+1)/2",
+      matchCount: 4,
+    });
+    expect(gaussChunks).toEqual([]);
+
+    const oddChunks = await retrieveKnowledge(pureMathRpcAdmin, {
+      domain: "cp_math",
+      query: "sum of k consecutive odd natural numbers",
+      matchCount: 4,
+    });
+    expect(oddChunks).toHaveLength(1);
+    expect(oddChunks[0]?.title).toContain("Mathematical Induction");
+    expect(oddChunks.some((c) => c.sourceUrl?.includes("youtube.com"))).toBe(false);
+
+    const combinatorics = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Combinatorial Bijections & Double Counting")
+    )!;
+    const coinChange = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Coin Change & Counting vs. Optimization DP")
+    )!;
+    const graphsBfs = HONEYBEE_SEED_CORPUS.find((c) =>
+      c.title.includes("Graphs: BFS Layers, DFS Trees & Topological Sort")
+    )!;
+
+    const handshakingQuery =
+      "Use double counting to prove the Handshaking Lemma: in any finite simple graph G = (V, E), the sum of vertex degrees equals 2|E|.";
+
+    const handshakingSeedOnly = rankSeedChunksByQuery(
+      HONEYBEE_SEED_CORPUS,
+      "cp_math",
+      handshakingQuery,
+      4
+    );
+    expect(handshakingSeedOnly).toHaveLength(1);
+    expect(handshakingSeedOnly[0]?.title).toContain("Combinatorial Bijections & Double Counting");
+    expect(handshakingSeedOnly.some((c) => /Coin Change|Graphs:/i.test(c.title))).toBe(false);
+
+    const handshakingRpcAdmin = {
+      from() {
+        return {
+          select: async () => ({
+            data: HONEYBEE_SEED_CORPUS.map((e, i) => ({
+              id: `seed-${i}`,
+              domain: e.domain,
+              title: e.title,
+            })),
+            error: null,
+          }),
+        };
+      },
+      async rpc() {
+        return {
+          data: [
+            {
+              id: "math-bijection",
+              domain: combinatorics.domain,
+              title: combinatorics.title,
+              topic: combinatorics.topic,
+              content: combinatorics.content,
+              source_url: combinatorics.sourceUrl,
+              metadata: combinatorics.metadata,
+              similarity: 0.78,
+            },
+            {
+              id: "cp-coin",
+              domain: coinChange.domain,
+              title: coinChange.title,
+              topic: coinChange.topic,
+              content: coinChange.content,
+              source_url: coinChange.sourceUrl,
+              metadata: coinChange.metadata,
+              similarity: 0.67,
+            },
+            {
+              id: "cp-graphs",
+              domain: graphsBfs.domain,
+              title: graphsBfs.title,
+              topic: graphsBfs.topic,
+              content: graphsBfs.content,
+              source_url: graphsBfs.sourceUrl,
+              metadata: graphsBfs.metadata,
+              similarity: 0.66,
+            },
+          ],
+          error: null,
+        };
+      },
+    } as unknown as SupabaseClient;
+
+    const handshakingRpcChunks = await retrieveKnowledge(handshakingRpcAdmin, {
+      domain: "cp_math",
+      query: handshakingQuery,
+      matchCount: 4,
+    });
+    expect(handshakingRpcChunks).toHaveLength(1);
+    expect(handshakingRpcChunks[0]?.title).toContain("Combinatorial Bijections & Double Counting");
+    expect(handshakingRpcChunks.some((c) => /Coin Change|Graphs:/i.test(c.title))).toBe(false);
+    expect(handshakingRpcChunks.some((c) => c.sourceUrl?.includes("youtube.com"))).toBe(false);
   });
 });

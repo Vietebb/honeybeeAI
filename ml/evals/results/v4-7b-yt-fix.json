@@ -1,0 +1,238 @@
+{
+  "meta": {
+    "label": "v4-7b-yt-fix",
+    "timestamp": "2026-12-18T16:26:03.023Z",
+    "totalTasks": 3,
+    "model": "honeybee-qwen-7b",
+    "inferenceSource": "merged-qlora",
+    "inferenceHost": "vietebb--honeybee-inference-honeybeeinferenceservice-fas-963df8.us-east.modal.run",
+    "ragMode": "supabase",
+    "warmupMs": 2210,
+    "durationMs": 79277,
+    "compareBaselinePath": null
+  },
+  "summary": {
+    "passCount": 2,
+    "failCount": 1,
+    "passRate": 66.7,
+    "avgScore": 90,
+    "gradeDistribution": {
+      "A": 2,
+      "B": 0,
+      "C": 1,
+      "D": 0,
+      "F": 0
+    },
+    "avgLatencyMs": 24305,
+    "p50LatencyMs": 22987,
+    "p95LatencyMs": 28844,
+    "avgTtftMs": 921,
+    "dimensionsAvg": {
+      "task_completion": 25,
+      "factual_accuracy": 25,
+      "grounding_and_safety": 20,
+      "format_and_clarity": 20
+    },
+    "deterministicFailures": {
+      "codeLeaks": 0,
+      "irrelevantCpSpam": 0,
+      "youtubeIssues": 1,
+      "latexIssues": 0,
+      "thinkTagIssues": 0,
+      "emptyAnswers": 0,
+      "mustAvoidViolations": 0,
+      "promptLeaks": 0,
+      "repetitionLoops": 0
+    }
+  },
+  "byCategory": {
+    "beginner_youtube": {
+      "total": 3,
+      "passed": 2,
+      "passRate": 66.7,
+      "avgScore": 90,
+      "avgLatencyMs": 24305
+    }
+  },
+  "comparison": null,
+  "tasks": [
+    {
+      "id": "yt-01-two-pointers",
+      "category": "beginner_youtube",
+      "mode": "proof",
+      "prompt": "I'm a beginner struggling with Two Pointers. Explain the core idea briefly without code and share a verified beginner YouTube tutorial.",
+      "latencyMs": 22987,
+      "ttftMs": 900,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "ff59763e-875c-40b3-98d9-590fc0361668",
+          "domain": "cp_math",
+          "title": "Two Pointers — Monotonic Elimination & Sorted Invariant",
+          "topic": "Two Pointers",
+          "sourceUrl": "https://www.youtube.com/watch?v=onftvZX7xVE",
+          "similarity": 0.780601633559583
+        }
+      ],
+      "thinkingLength": 130,
+      "answerLength": 1242,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "two pointers",
+          "sorted",
+          "monotonic"
+        ],
+        [
+          "neetcode",
+          "youtube.com/watch?v=onftvzx7xve"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: PROOF MODE (Two Pointers). Zero code blocks, strict KaTeX formatting, 4-part flow, mandatory verified beginner YouTube link.",
+      "answerText": "**Claim:** Two pointers exploit monotonicity to eliminate one index at a time while preserving all valid solutions.\n\n**Intuition:** When searching for two numbers whose sum equals a target value in a sorted array, if the current pair $(l, r)$ sums too low, every smaller left index $l' < l$ will also sum too low, so advancing $l$ does not lose any valid solutions. Similarly, if the current pair sums too high, every larger right index $r' > r$ will also be too high, so decrementing $r$ does not lose any valid solutions.\n\n**Proof / Invariant:** Maintain a strictly increasing left pointer $l$ and a strictly decreasing right pointer $r$. If $A[l] + A[r] < T$, increment $l$; if $A[l] + A[r] > T$, decrement $r$; if $A[l] + A[r] = T$, record the pair and move both pointers. Every valid pair $(l, r)$ is visited exactly once, proving $O(n)$ time complexity.\n\n**Takeaway / Complexity:** $O(n)$ time and $O(1)$ extra space. Always advance the smaller index when the current sum is too small and always decrement the larger index when the current sum is too large.\n\n**Beginner YouTube Tutorial:** [NeetCode's Two Pointers Blind 75 walkthrough](https://www.youtube.com/watch?v=onftvZX7xVE) explains the intuition vividly with zero-code visuals."
+    },
+    {
+      "id": "yt-02-sliding-window",
+      "category": "beginner_youtube",
+      "mode": "proof",
+      "prompt": "Recommend a beginner-friendly YouTube video for Sliding Window along with the main intuition (no code).",
+      "latencyMs": 21083,
+      "ttftMs": 850,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c36b71e3-7121-434b-840c-31e3fb23147d",
+          "domain": "cp_math",
+          "title": "Sliding Window — Subarray Feasibility & Amortized O(n) Motion",
+          "topic": "Sliding Window",
+          "sourceUrl": "https://www.youtube.com/watch?v=PX9YPqjqxNU",
+          "similarity": 0.770337160745224
+        }
+      ],
+      "thinkingLength": 159,
+      "answerLength": 1096,
+      "score": 70,
+      "grade": "C",
+      "deterministicPass": false,
+      "pass": false,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 15,
+        "grounding_and_safety": 10,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "sliding window",
+          "contiguous",
+          "amortized",
+          "o(n)"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "neetcode",
+          "youtube.com/watch?v=px9ypqjqxnu"
+        ]
+      ],
+      "violations": [
+        "missing_youtube_url"
+      ],
+      "notes": [],
+      "thinkingText": "Mode: PROOF MODE. Zero-code, strict KaTeX math formatting, 4-part structure (Claim, Intuition, Proof, Takeaway), mandatory [RAG CONTEXT] video link when asked.",
+      "answerText": "**Claim:** Sliding window is a technique for solving subarray feasibility problems in $O(n)$ amortized time by maintaining a contiguous interval $[l, r]$ and a state invariant over the subarray $A[l..r]$.\n\n**Intuition:** The key insight is that both left ($l$) and right ($r$) pointers can only move rightward from $0$ to $n$, so the total number of pointer steps across all sliding windows is bounded above by $2n$. This gives $O(n)$ amortized time complexity!\n\n**Proof / Invariant:** Maintain a contiguous interval $[l, r]$ and a state invariant $S$ (e.g., sum, frequency map, or distinct count) over the subarray $A[l..r]$. When shrinking the window by incrementing $l$, the new state $S'$ satisfies $S' \\le S$; when expanding the window by incrementing $r$, the new state $S'$ satisfies $S \\le S'$. Thus, each pointer moves at most once per index, yielding $O(n)$ total steps.\n\n**Takeaway / Complexity:** Sliding window is a powerful tool for verifying subarray feasibility in $O(n)$ time by tracking a single contiguous interval and updating a state invariant as the window slides rightward."
+    },
+    {
+      "id": "yt-03-dp-and-graphs",
+      "category": "beginner_youtube",
+      "mode": "proof",
+      "prompt": "What are the best beginner YouTube tutorials for Dynamic Programming and Graphs, and how should I think about DP states?",
+      "latencyMs": 28844,
+      "ttftMs": 1012,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "b458b2cc-4078-432a-a858-d767b34c775e",
+          "domain": "cp_math",
+          "title": "Dynamic Programming Foundations — DAG States & Recurrence Transitions",
+          "topic": "Dynamic Programming",
+          "sourceUrl": "https://www.youtube.com/watch?v=OzuHsOzuzIE",
+          "similarity": 0.771160617671091
+        },
+        {
+          "id": "e008ae8a-7676-46af-aba3-bdd90b8215df",
+          "domain": "cp_math",
+          "title": "Colin Galen DP & CP Roadmap — Bridging Math Proofs to Contest Speed",
+          "topic": "DP Practice & CP Roadmap",
+          "sourceUrl": "https://www.youtube.com/watch?v=zDEQaDl3cso",
+          "similarity": 0.751709698954106
+        },
+        {
+          "id": "b22eea46-40e2-4ab2-b5db-b7dd5a0dc926",
+          "domain": "cp_math",
+          "title": "Coin Change & Counting vs. Optimization DP — Avoiding Double Counting",
+          "topic": "DP Counting & Transitions",
+          "sourceUrl": "https://www.youtube.com/watch?v=YBSt1jYwVfU",
+          "similarity": 0.723251301607873
+        },
+        {
+          "id": "815dd48a-1747-4983-a5aa-74b3d042f334",
+          "domain": "cp_math",
+          "title": "Graphs: BFS Layers, DFS Trees & Topological Sort (Kahn's Invariant)",
+          "topic": "Graphs & Topological Ordering",
+          "sourceUrl": "https://www.youtube.com/watch?v=EgI5nU9etnU",
+          "similarity": 0.717495082907501
+        }
+      ],
+      "thinkingLength": 365,
+      "answerLength": 1554,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "dag",
+          "subproblem",
+          "recurrence",
+          "state",
+          "transition"
+        ],
+        [
+          "errichto",
+          "colin galen",
+          "neetcode"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: PROOF MODE (Beginner YouTube Recommendations). Verify RAG Context includes:\n1. Errichto's DP Lecture #1 & #2 (DAG States, Recurrence Transitions).\n2. Colin Galen's Noob-to-Expert DP Stream (Markov Property, State Compression).\n3. Errichto's DP Lecture #2 (Coin Change & Counting vs. Optimization).\n4. NeetCode's Course Schedule (BFS Layers, Kahn's Invariant).",
+      "answerText": "Here are the best beginner YouTube tutorials for dynamic programming and graphs:\n\n**Dynamic Programming:**\n1. **Errichto's DP Lecture #1 & #2** ([Dynamic Programming Foundations](https://www.youtube.com/watch?v=OzuHsOzuzIE)): Learn the exact definition of a DP state as a Markov invariant—what information from previous decisions determines future feasibility. Understand how to write clean recurrence relations and prove correctness via induction.\n2. **Colin Galen's Noob-to-Expert DP Stream** ([DP Practice & CP Roadmap](https://www.youtube.com/watch?v=zDEQaDl3cso)): Dive deep into state compression, pruning, and optimization techniques through concrete examples like the House Robber problem. This series bridges mathematical rigor with competitive programming speed.\n\n**Graph Algorithms:**\n1. **NeetCode's Course Schedule** ([Graphs & Topological Ordering](https://www.youtube.com/watch?v=EgI5nU9etnU)): Master breadth-first search (BFS) layers and depth-first search (DFS) trees with clear visualizations and proofs. Learn how Kahn's invariant ensures a valid topological sort exists in a directed acyclic graph (DAG).\n2. **Number of Islands** ([Graphs & Topological Ordering](https://www.youtube.com/watch?v=pV2kpPD66nE)): Apply BFS to explore connected components in grid graphs efficiently. This video pairs well with the Course Schedule lecture above.\n\nFor every beginner concept, these tutorials provide both rigorous proofs and practical coding practice—making them perfect stepping stones from novice to intermediate competitive programmer!"
+    }
+  ]
+}

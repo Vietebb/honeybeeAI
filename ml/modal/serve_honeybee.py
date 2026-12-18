@@ -4,7 +4,7 @@ Modal scale-to-zero OpenAI-compatible inference server for honeybeeAI.
 Budget Guardrails:
   - scaledown_window=60 (auto-scales to zero after 60s of idle time)
   - min_containers=0 (zero idle GPU spend)
-  - T4 GPU ($0.000150/sec active time)
+  - L4 GPU for Qwen2.5-7B-Instruct QLoRA serving
 
 Deploy:
   modal secret create honeybee-inference-secret INFERENCE_API_KEY=<strong-token>
@@ -23,12 +23,12 @@ from typing import Any, Dict, List, Optional
 import modal
 
 APP_NAME = "honeybee-inference"
-MODEL_ID = "honeybee-qwen-3b"
-BASE_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
+MODEL_ID = "honeybee-qwen-7b"
+BASE_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"
 VOLUME_NAME = "honeybee-models"
 SECRET_NAME = "honeybee-inference-secret"
-MERGED_DIR = "/models/honeybee-qwen-3b-merged"
-ADAPTER_DIR = "/models/honeybee-qwen-3b-lora"
+MERGED_DIR = "/models/honeybee-qwen-7b-merged"
+ADAPTER_DIR = "/models/honeybee-qwen-7b-lora"
 
 app = modal.App(APP_NAME)
 model_volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
@@ -46,7 +46,8 @@ image = modal.Image.debian_slim(python_version="3.11").pip_install(
 
 @app.cls(
     image=image,
-    gpu="T4",
+    gpu="L4",
+    memory=24576,
     scaledown_window=60,
     min_containers=0,
     timeout=300,
@@ -63,6 +64,12 @@ class HoneybeeInferenceService:
         model_volume.reload()
         self.generate_lock = threading.Lock()
 
+        dtype = (
+            torch.bfloat16
+            if torch.cuda.is_available() and torch.cuda.is_bf16_supported()
+            else torch.float16
+        )
+
         merged_path = Path(MERGED_DIR)
         adapter_path = Path(ADAPTER_DIR)
 
@@ -72,7 +79,7 @@ class HoneybeeInferenceService:
             self.tokenizer = AutoTokenizer.from_pretrained(source_path, trust_remote_code=True)
             self.model = AutoModelForCausalLM.from_pretrained(
                 source_path,
-                torch_dtype=torch.float16,
+                torch_dtype=dtype,
                 device_map="auto",
                 trust_remote_code=True,
             )
@@ -81,7 +88,7 @@ class HoneybeeInferenceService:
             self.tokenizer = AutoTokenizer.from_pretrained(str(adapter_path), trust_remote_code=True)
             base = AutoModelForCausalLM.from_pretrained(
                 BASE_MODEL_ID,
-                torch_dtype=torch.float16,
+                torch_dtype=dtype,
                 device_map="auto",
                 trust_remote_code=True,
             )
@@ -91,7 +98,7 @@ class HoneybeeInferenceService:
             self.tokenizer = AutoTokenizer.from_pretrained(BASE_MODEL_ID, trust_remote_code=True)
             self.model = AutoModelForCausalLM.from_pretrained(
                 BASE_MODEL_ID,
-                torch_dtype=torch.float16,
+                torch_dtype=dtype,
                 device_map="auto",
                 trust_remote_code=True,
             )
@@ -127,6 +134,8 @@ class HoneybeeInferenceService:
             messages: List[ChatMessage]
             stream: bool = True
             temperature: float = Field(default=0.6, ge=0.0, le=1.5)
+            top_p: float = Field(default=0.92, gt=0.0, le=1.0)
+            repetition_penalty: float = Field(default=1.12, ge=1.0, le=2.0)
             max_tokens: int = Field(default=1024, ge=1, le=2048)
 
         class CancelOnDisconnectCriteria(StoppingCriteria):
@@ -191,15 +200,20 @@ class HoneybeeInferenceService:
             do_sample = body.temperature > 0.05
 
             if not body.stream:
+                non_stream_kwargs: Dict[str, Any] = {
+                    **inputs,
+                    "max_new_tokens": body.max_tokens,
+                    "do_sample": do_sample,
+                    "repetition_penalty": body.repetition_penalty,
+                    "pad_token_id": self.tokenizer.pad_token_id,
+                    "eos_token_id": self.tokenizer.eos_token_id,
+                }
+                if do_sample:
+                    non_stream_kwargs["temperature"] = body.temperature
+                    non_stream_kwargs["top_p"] = body.top_p
+
                 with self.generate_lock:
-                    output_ids = self.model.generate(
-                        **inputs,
-                        max_new_tokens=body.max_tokens,
-                        do_sample=do_sample,
-                        temperature=body.temperature if do_sample else None,
-                        pad_token_id=self.tokenizer.pad_token_id,
-                        eos_token_id=self.tokenizer.eos_token_id,
-                    )
+                    output_ids = self.model.generate(**non_stream_kwargs)
                 prompt_len = inputs["input_ids"].shape[1]
                 generated_ids = output_ids[0][prompt_len:]
                 text = self.tokenizer.decode(generated_ids, skip_special_tokens=True)
@@ -234,12 +248,14 @@ class HoneybeeInferenceService:
                 "streamer": streamer,
                 "max_new_tokens": body.max_tokens,
                 "do_sample": do_sample,
+                "repetition_penalty": body.repetition_penalty,
                 "pad_token_id": self.tokenizer.pad_token_id,
                 "eos_token_id": self.tokenizer.eos_token_id,
                 "stopping_criteria": stopping_criteria,
             }
             if do_sample:
                 gen_kwargs["temperature"] = body.temperature
+                gen_kwargs["top_p"] = body.top_p
 
             def run_generation() -> None:
                 with self.generate_lock:

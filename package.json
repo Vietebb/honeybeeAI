@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "ingest:notes": "node scripts/ingest-notes.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.11.1",

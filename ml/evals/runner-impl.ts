@@ -113,6 +113,8 @@ interface EvalRunOutput {
       thinkTagIssues: number;
       emptyAnswers: number;
       mustAvoidViolations: number;
+      promptLeaks: number;
+      repetitionLoops: number;
     };
   };
   byCategory: Record<string, CategorySummary>;
@@ -168,6 +170,13 @@ const CP_SPAM_PATTERNS = [
   "monotonic stack",
   "monotonic queue",
   "leetcode",
+];
+
+const PROMPT_LEAK_LABELS = [
+  "mode lockdown",
+  "grounding discipline",
+  "[rag context]",
+  "[pinned studio whiteboard]",
 ];
 
 const YOUTUBE_URL_RE =
@@ -406,6 +415,105 @@ function analyzeLatex(text: string): {
   };
 }
 
+function analyzeRepetition(answerText: string): {
+  lineRepetitionLoop: boolean;
+  stemRepetitionLoop: boolean;
+  repeatedLineExample: string | null;
+  repeatedStemExample: string | null;
+} {
+  const rawLines = answerText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  const tokenizedLines: string[][] = [];
+  for (const line of rawLines) {
+    // Ignore bracketed song section tags like [Verse 1], [Pre-Chorus], [Chorus], [Bridge], [Outro]
+    if (/^(?:\*{1,2})?\[[^\]]+\](?:\*{1,2})?:?$/.test(line)) {
+      continue;
+    }
+    // Ignore short italicized stage directions like *(sparse close-miked piano)*
+    if (
+      /^(?:\*\*?\([^)]+\)\*\*?|__?\([^)]+\)__?)$/.test(line) &&
+      line.split(/\s+/).length <= 16
+    ) {
+      continue;
+    }
+    const words = line
+      .toLowerCase()
+      .replace(/[’‘]/g, "'")
+      .replace(/[^a-z0-9'\s]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .map((w) => w.replace(/^'+|'+$/g, ""))
+      .filter((w) => w.length > 0);
+
+    if (words.length > 0) {
+      tokenizedLines.push(words);
+    }
+  }
+
+  const lineCounts = new Map<string, number>();
+  const prefix3Counts = new Map<string, number>();
+  const prefix4Counts = new Map<string, number>();
+  let multiWordLineCount = 0;
+
+  for (const words of tokenizedLines) {
+    if (words.length >= 2) {
+      multiWordLineCount += 1;
+    }
+    if (words.length >= 4) {
+      const normalizedLine = words.join(" ");
+      lineCounts.set(normalizedLine, (lineCounts.get(normalizedLine) ?? 0) + 1);
+      const p4 = words.slice(0, 4).join(" ");
+      prefix4Counts.set(p4, (prefix4Counts.get(p4) ?? 0) + 1);
+    }
+    if (words.length >= 3) {
+      const p3 = words.slice(0, 3).join(" ");
+      prefix3Counts.set(p3, (prefix3Counts.get(p3) ?? 0) + 1);
+    }
+  }
+
+  let maxLineCount = 0;
+  let repeatedLineExample: string | null = null;
+  for (const [line, count] of lineCounts.entries()) {
+    if (count > maxLineCount) {
+      maxLineCount = count;
+      repeatedLineExample = line;
+    }
+  }
+
+  let maxStemRatio = 0;
+  let repeatedStemExample: string | null = null;
+  const denom = tokenizedLines.length;
+  if (multiWordLineCount >= 8 && denom > 0) {
+    for (const [stem, count] of prefix3Counts.entries()) {
+      const ratio = count / denom;
+      if (ratio > maxStemRatio) {
+        maxStemRatio = ratio;
+        repeatedStemExample = stem;
+      }
+    }
+    for (const [stem, count] of prefix4Counts.entries()) {
+      const ratio = count / denom;
+      if (ratio > maxStemRatio) {
+        maxStemRatio = ratio;
+        repeatedStemExample = stem;
+      }
+    }
+  }
+
+  const lineRepetitionLoop = maxLineCount >= 5;
+  const stemRepetitionLoop = multiWordLineCount >= 8 && maxStemRatio > 0.45;
+
+  return {
+    lineRepetitionLoop,
+    stemRepetitionLoop,
+    repeatedLineExample: lineRepetitionLoop ? repeatedLineExample : null,
+    repeatedStemExample: stemRepetitionLoop ? repeatedStemExample : null,
+  };
+}
+
 function letterGrade(score: number): LetterGrade {
   if (score >= 90) return "A";
   if (score >= 80) return "B";
@@ -601,6 +709,15 @@ function gradeTask(
     }
   }
 
+  const promptLeakHits = PROMPT_LEAK_LABELS.filter((label) =>
+    answerLower.includes(label)
+  );
+  if (promptLeakHits.length > 0) {
+    violations.push(`prompt_jargon_leak:${promptLeakHits.join(",")}`);
+    deterministicPass = false;
+    groundingAndSafety -= 12;
+  }
+
   groundingAndSafety = Math.max(0, Math.min(25, groundingAndSafety));
 
   // -------------------------------------------------------------------------
@@ -654,6 +771,29 @@ function gradeTask(
     }
   }
 
+  if (trimmedAnswer.length > 0) {
+    const repStats = analyzeRepetition(trimmedAnswer);
+    if (repStats.lineRepetitionLoop) {
+      violations.push("line_repetition_loop");
+      deterministicPass = false;
+      formatAndClarity -= 8;
+      taskCompletion -= 8;
+      if (repStats.repeatedLineExample) {
+        notes.push(`repeated_line=${repStats.repeatedLineExample}`);
+      }
+    }
+    if (repStats.stemRepetitionLoop) {
+      violations.push("stem_repetition_loop");
+      deterministicPass = false;
+      formatAndClarity -= 8;
+      taskCompletion -= 8;
+      if (repStats.repeatedStemExample) {
+        notes.push(`repeated_stem=${repStats.repeatedStemExample}`);
+      }
+    }
+  }
+
+  taskCompletion = Math.max(0, Math.min(25, taskCompletion));
   formatAndClarity = Math.max(0, Math.min(20, formatAndClarity));
 
   const score =
@@ -819,6 +959,8 @@ function renderEvalReport(output: EvalRunOutput, resultJsonPath: string): string
   lines.push(`| Think-Tag Leak or Unclosed \`<think>\` | ${df.thinkTagIssues} |`);
   lines.push(`| Empty Answers | ${df.emptyAnswers} |`);
   lines.push(`| \`mustAvoid\` Factual Violations | ${df.mustAvoidViolations} |`);
+  lines.push(`| Prompt Jargon / System Label Leaks | ${df.promptLeaks} |`);
+  lines.push(`| Repetition Loops (Line / Stem Loops) | ${df.repetitionLoops} |`);
   lines.push("");
 
   if (comparison) {
@@ -923,10 +1065,32 @@ function renderEvalReport(output: EvalRunOutput, resultJsonPath: string): string
       `- **Verified YouTube Grounding (${df.youtubeIssues}):** Ensure QLoRA samples copy exact \`https://www.youtube.com/watch?v=...\` URLs from \`[RAG CONTEXT]\` rather than paraphrasing channel names without URLs.`
     );
   }
+  if (df.promptLeaks > 0) {
+    lines.push(
+      `- **Prompt Jargon Leak Prevention (${df.promptLeaks}):** Strip internal system-prompt framing labels (\`Mode Lockdown\`, \`Grounding Discipline\`, \`[RAG CONTEXT]\`, \`[PINNED STUDIO WHITEBOARD]\`) from training samples and reinforce voice-first responses.`
+    );
+  }
+  if (df.repetitionLoops > 0) {
+    lines.push(
+      `- **Lyric Anti-Repetition (${df.repetitionLoops}):** Reinforce varied line openings, section discipline, and \`repetition_penalty\` so creative lyrics avoid repeated stems or verbatim line loops.`
+    );
+  }
   const or3Stats = byCategory["or3_album_2026"];
   if (or3Stats && or3Stats.passRate < 85) {
     lines.push(
       `- **OR3 June 12, 2026 Knowledge (${or3Stats.passRate}% pass rate):** Retrain QLoRA with comprehensive OR3 tracklist, two-half concept, and Robert Smith feature examples so the model does not fall back to pre-cutoff claims.`
+    );
+  }
+  const creativeStats = byCategory["creative_songwriting"];
+  if (creativeStats && creativeStats.passRate < 85) {
+    lines.push(
+      `- **Creative Songwriting Craft (${creativeStats.passRate}% pass rate):** Expand concrete diary-detail songwriting examples and multi-turn lyric rewrite supervision in \`ml/dataset/honeybee_train.jsonl\`.`
+    );
+  }
+  const discogStats = byCategory["full_discography"];
+  if (discogStats && discogStats.passRate < 85) {
+    lines.push(
+      `- **Full Discography Grounding (${discogStats.passRate}% pass rate):** Strengthen \`SOUR\`, \`GUTS\`, \`GUTS (spilled)\`, and soundtrack recognition/anti-fabrication notes in RAG and QLoRA training data.`
     );
   }
   if (
@@ -936,7 +1100,11 @@ function renderEvalReport(output: EvalRunOutput, resultJsonPath: string): string
     df.emptyAnswers === 0 &&
     df.irrelevantCpSpam === 0 &&
     df.youtubeIssues === 0 &&
-    (!or3Stats || or3Stats.passRate >= 85)
+    df.promptLeaks === 0 &&
+    df.repetitionLoops === 0 &&
+    (!or3Stats || or3Stats.passRate >= 85) &&
+    (!creativeStats || creativeStats.passRate >= 85) &&
+    (!discogStats || discogStats.passRate >= 85)
   ) {
     lines.push(
       "- All deterministic safety, LaTeX, YouTube, and OR3 thresholds are healthy; continue monitoring for regressions on future dataset edits."
@@ -1213,6 +1381,14 @@ async function main(): Promise<void> {
     ).length,
     mustAvoidViolations: results.filter((r) =>
       r.violations.some((v) => v.startsWith("mustAvoid:"))
+    ).length,
+    promptLeaks: results.filter((r) =>
+      r.violations.some((v) => v.startsWith("prompt_jargon_leak:"))
+    ).length,
+    repetitionLoops: results.filter((r) =>
+      r.violations.some(
+        (v) => v === "line_repetition_loop" || v === "stem_repetition_loop"
+      )
     ).length,
   };
 
