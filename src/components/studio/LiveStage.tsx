@@ -52,6 +52,7 @@ const STARTER_PROMPTS: StarterPrompt[] = [
 
 interface LiveStageProps {
   mode: HoneybeeMode;
+  isVisible?: boolean;
   messages: RoomMessage[];
   isHydrating: boolean;
   loadError: string | null;
@@ -235,6 +236,7 @@ function CitationStrip({
 
 export function LiveStage({
   mode,
+  isVisible = true,
   messages,
   isHydrating,
   loadError,
@@ -249,6 +251,8 @@ export function LiveStage({
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
   const prevMessageCountRef = useRef(messages.length);
+  const wasHydratingRef = useRef(isHydrating);
+  const wasVisibleRef = useRef(isVisible);
 
   const lastMessage = messages[messages.length - 1];
   const lastMessageProgress = lastMessage
@@ -256,20 +260,38 @@ export function LiveStage({
     : "empty";
 
   useEffect(() => {
-    const container = scrollContainerRef.current;
-    if (!container) return;
-
+    const hydrationFinished = wasHydratingRef.current && !isHydrating;
+    const becameVisible = !wasVisibleRef.current && isVisible;
     const messageAdded = messages.length > prevMessageCountRef.current;
-    prevMessageCountRef.current = messages.length;
 
-    if (messageAdded || wakingMessage) {
+    prevMessageCountRef.current = messages.length;
+    wasHydratingRef.current = isHydrating;
+    wasVisibleRef.current = isVisible;
+
+    if (hydrationFinished || becameVisible || messageAdded || wakingMessage) {
       isNearBottomRef.current = true;
     }
 
-    if (isNearBottomRef.current) {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+
+    if (!isHydrating && isVisible && isNearBottomRef.current) {
       container.scrollTop = container.scrollHeight;
+      const rafId = requestAnimationFrame(() => {
+        if (scrollContainerRef.current) {
+          scrollContainerRef.current.scrollTop =
+            scrollContainerRef.current.scrollHeight;
+        }
+      });
+      return () => cancelAnimationFrame(rafId);
     }
-  }, [messages.length, wakingMessage, lastMessageProgress]);
+  }, [
+    messages.length,
+    wakingMessage,
+    lastMessageProgress,
+    isHydrating,
+    isVisible,
+  ]);
 
   return (
     <main
