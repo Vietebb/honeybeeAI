@@ -77,6 +77,8 @@ export interface StreamTurnInput {
   messages?: ChatCompletionMessage[];
   redirect?: StreamRedirectContext | null;
   temperature?: number;
+  topP?: number;
+  repetitionPenalty?: number;
   maxTokens?: number;
   wakingTimeoutMs?: number;
 }

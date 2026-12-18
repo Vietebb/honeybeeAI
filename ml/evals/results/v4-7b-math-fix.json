@@ -1,0 +1,445 @@
+{
+  "meta": {
+    "label": "v4-7b-math-fix",
+    "timestamp": "2026-12-18T16:24:31.313Z",
+    "totalTasks": 6,
+    "model": "honeybee-qwen-7b",
+    "inferenceSource": "merged-qlora",
+    "inferenceHost": "vietebb--honeybee-inference-honeybeeinferenceservice-fas-963df8.us-east.modal.run",
+    "ragMode": "supabase",
+    "warmupMs": 26621,
+    "durationMs": 152553,
+    "compareBaselinePath": null
+  },
+  "summary": {
+    "passCount": 5,
+    "failCount": 1,
+    "passRate": 83.3,
+    "avgScore": 96.8,
+    "gradeDistribution": {
+      "A": 5,
+      "B": 1,
+      "C": 0,
+      "D": 0,
+      "F": 0
+    },
+    "avgLatencyMs": 23533,
+    "p50LatencyMs": 20524,
+    "p95LatencyMs": 30329,
+    "avgTtftMs": 1581,
+    "dimensionsAvg": {
+      "task_completion": 25,
+      "factual_accuracy": 28.8,
+      "grounding_and_safety": 23,
+      "format_and_clarity": 20
+    },
+    "deterministicFailures": {
+      "codeLeaks": 0,
+      "irrelevantCpSpam": 1,
+      "youtubeIssues": 0,
+      "latexIssues": 0,
+      "thinkTagIssues": 0,
+      "emptyAnswers": 0,
+      "mustAvoidViolations": 0,
+      "promptLeaks": 0,
+      "repetitionLoops": 0
+    }
+  },
+  "byCategory": {
+    "pure_math_proofs": {
+      "total": 6,
+      "passed": 5,
+      "passRate": 83.3,
+      "avgScore": 96.8,
+      "avgLatencyMs": 23533
+    }
+  },
+  "comparison": null,
+  "tasks": [
+    {
+      "id": "math-01-odd-sum-k-squared",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Prove that the sum of the first k consecutive odd natural numbers starting from 1 equals k^2.",
+      "latencyMs": 30329,
+      "ttftMs": 4944,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c77d4720-f305-4956-ba86-5806178974f1",
+          "domain": "cp_math",
+          "title": "Mathematical Induction & Sum of Consecutive Odd Numbers",
+          "topic": "Induction, Telescoping & Odd Sums",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mathematical_induction",
+          "similarity": 0.745708634187589
+        }
+      ],
+      "thinkingLength": 148,
+      "answerLength": 853,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "k^2",
+          "k^{2}"
+        ],
+        [
+          "base case",
+          "k = 1",
+          "k=1"
+        ],
+        [
+          "induction",
+          "telescoping",
+          "2k+1",
+          "2k + 1",
+          "(k+1)^2",
+          "(k + 1)^2"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Mathematical Induction). Zero-code, zero-codeblocks, zero-syntax highlighting. Prove $\\sum_{i=1}^{k} (2i - 1) = k^2$ by induction.",
+      "answerText": "**Claim:** The sum of the first $k$ consecutive odd positive integers starting from $1$ equals $k^2$: $\\sum_{i=1}^{k} (2i - 1) = k^2$.\n\n**Intuition:** Each odd number $2i - 1$ adds a new row of length $2i - 1$ to a growing square grid. After $k$ steps, the total area equals the area of a $k \\times k$ square.\n\n**Proof (Induction):**\n1. **Base Case ($k = 1$):** $\\sum_{i=1}^{1} (2i - 1) = 2(1) - 1 = 1 = 1^2$.\n2. **Inductive Step:** Assume $\\sum_{i=1}^{k} (2i - 1) = k^2$ holds for some integer $k \\geq 1$. Adding the next odd number $(2(k + 1) - 1)$ gives:\n   \\[\n   \\sum_{i=1}^{k+1} (2i - 1) = \\sum_{i=1}^{k} (2i - 1) + (2(k + 1) - 1) = k^2 + 2k + 1 = (k + 1)^2.\n   \\]\n\n**Takeaway / Complexity:** The sum of the first $k$ consecutive odd natural numbers starting from $1$ is exactly $k^2$, which takes constant time $O(1)$ to compute once $k$ is known."
+    },
+    {
+      "id": "math-02-pigeonhole-remainders",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Use the Pigeonhole Principle to prove that among any n + 1 integers, at least two have the same remainder modulo n.",
+      "latencyMs": 25693,
+      "ttftMs": 902,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "7e8828cc-1672-4ff9-a4ce-97b7425117ae",
+          "domain": "cp_math",
+          "title": "Pigeonhole Principle & Extremal Arguments",
+          "topic": "Pigeonhole Principle & Existence Proofs",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Pigeonhole_principle",
+          "similarity": 0.696691630978861
+        },
+        {
+          "id": "6bdc2c1e-1de2-4ed4-be5d-0c079685e2b7",
+          "domain": "cp_math",
+          "title": "Modular Arithmetic & Parity Invariants",
+          "topic": "Modular Arithmetic & Invariants",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Modular_arithmetic",
+          "similarity": 0.66291677933104
+        }
+      ],
+      "thinkingLength": 129,
+      "answerLength": 1250,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "pigeonhole"
+        ],
+        [
+          "n + 1",
+          "n+1"
+        ],
+        [
+          "remainder",
+          "residue",
+          "modulo",
+          "mod"
+        ],
+        [
+          "0",
+          "n - 1",
+          "n-1",
+          "classes"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Pigeonhole Principle). Zero-code, strict KaTeX formatting, 4-part structure: Claim, Intuition, Proof, Takeaway.",
+      "answerText": "**Claim:** Among any $n + 1$ integers, at least two share the same remainder when divided by $n$.\n\n**Intuition:** Imagine $n + 1$ pigeons (integers) flying into $n$ pigeonholes (residue classes modulo $n$). Since there are more pigeons than holes, at least one hole must contain at least two pigeons!\n\n**Proof (Pigeonhole Principle):**\n1. **Labeling:** Assign each integer $x_i$ a label $r_i = x_i \\bmod n$ representing its remainder after division by $n$. Each $r_i$ lies in the set $\\{0, 1, 2, \\dots, n - 1\\}$.\n2. **Counting:** There are exactly $n$ possible remainders $r_0, r_1, \\dots, r_{n-1}$.\n3. **Injection vs. Surjection:** If no two integers shared the same remainder, we could injectively map each of the $n + 1$ integers to one of the $n$ remainders, violating the pigeonhole principle.\n4. **Conclusion:** Therefore, at least two integers $x_i$ and $x_j$ must satisfy $x_i \\equiv x_j \\pmod{n}$, meaning their difference $(x_i - x_j)$ is divisible by $n$.\n\n**Takeaway:** The Pigeonhole Principle proves non-constructively that among any $n + 1$ integers, at least two leave the same remainder when divided by $n$. This simple counting argument applies broadly to problems involving periodicity, divisibility, and combinatorial constraints."
+    },
+    {
+      "id": "math-03-modular-parity-invariant",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Suppose you start with the integers 1, 2, ..., 9 on a blackboard and repeatedly replace any two numbers a and b with |a - b|. Prove using a parity invariant that the final remaining integer must be odd.",
+      "latencyMs": 20524,
+      "ttftMs": 919,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c77d4720-f305-4956-ba86-5806178974f1",
+          "domain": "cp_math",
+          "title": "Mathematical Induction & Sum of Consecutive Odd Numbers",
+          "topic": "Induction, Telescoping & Odd Sums",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mathematical_induction",
+          "similarity": 0.640516481384586
+        },
+        {
+          "id": "6bdc2c1e-1de2-4ed4-be5d-0c079685e2b7",
+          "domain": "cp_math",
+          "title": "Modular Arithmetic & Parity Invariants",
+          "topic": "Modular Arithmetic & Invariants",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Modular_arithmetic",
+          "similarity": 0.692244874632437
+        }
+      ],
+      "thinkingLength": 153,
+      "answerLength": 1003,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "parity",
+          "mod 2",
+          "modulo 2"
+        ],
+        [
+          "invariant"
+        ],
+        [
+          "45",
+          "odd"
+        ],
+        [
+          "a + b",
+          "|a - b|",
+          "same parity",
+          "even"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: PROOF MODE (Math Induction & Parity Invariants). Zero-code, zero-syntax blocks, strict KaTeX formatting, 4-part flow, modular arithmetic invariant.",
+      "answerText": "**Claim:** After repeatedly replacing any two numbers $a, b$ with $|a - b|$ until only one number remains, the final integer will always be odd.\n\n**Intuition:** Each operation $a, b \\to |a - b|$ preserves the total parity (evenness or oddness) of the sum of all numbers on the board.\n\n**Proof / Invariant:** Define the *total parity* $P$ as the parity of the sum of all numbers on the board. Initially, $P = 1 + 2 + \\dots + 9 = 45$, which is odd. Every step replaces $a, b$ with $|a - b|$:\n- If $a$ and $b$ have the same parity, their difference $|a - b|$ has the opposite parity, leaving $P$ unchanged.\n- If $a$ and $b$ have different parities, their difference $|a - b|$ is even, again leaving $P$ unchanged.\n\nSince $P$ starts odd and remains invariant modulo $2$ through each step, the final single remaining integer must also have odd parity.\n\n**Takeaway / Complexity:** This proof uses no asymptotic complexity bounds because the process terminates in at most $8$ steps regardless of initial order."
+    },
+    {
+      "id": "math-04-gauss-arithmetic-sum",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Prove that the sum of the first n positive integers equals n(n + 1) / 2 using mathematical induction or pairing.",
+      "latencyMs": 24528,
+      "ttftMs": 915,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c77d4720-f305-4956-ba86-5806178974f1",
+          "domain": "cp_math",
+          "title": "Mathematical Induction & Sum of Consecutive Odd Numbers",
+          "topic": "Induction, Telescoping & Odd Sums",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mathematical_induction",
+          "similarity": 0.692984860109623
+        }
+      ],
+      "thinkingLength": 100,
+      "answerLength": 837,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "n(n+1)/2",
+          "n(n + 1)/2",
+          "\\frac{n(n+1)}{2}",
+          "\\frac{n(n + 1)}{2}"
+        ],
+        [
+          "induction",
+          "pairing",
+          "gauss",
+          "reverse"
+        ],
+        [
+          "base case",
+          "n = 1",
+          "2s",
+          "n+1"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: PROOF MODE (Math Induction / Pairing). Zero-code, zero-syntax blocks, strict KaTeX formatting.",
+      "answerText": "**Claim:** The sum of the first $n$ positive integers equals $\\frac{n(n + 1)}{2}$.\n\n**Intuition:** Pairing each integer $i$ with $n + 1 - i$ shows every pair sums to $n + 1$, and there are exactly $\\frac{n}{2}$ pairs if $n$ is even, or $\\frac{n + 1}{2}$ pairs if $n$ is odd.\n\n**Proof / Invariant (Pairing):**\n- **Base Case ($n = 1$):** $\\frac{1(1 + 1)}{2} = 1$.\n- **Inductive Step:** Assume the claim holds for $n = k$: $\\sum_{i=1}^{k} i = \\frac{k(k + 1)}{2}$.\n  - Adding $(k + 1)$ to both sides gives $\\sum_{i=1}^{k + 1} i = \\frac{k(k + 1)}{2} + (k + 1)$.\n  - Factor out $(k + 1)$: $\\frac{k(k + 1)}{2} + (k + 1) = \\frac{(k + 1)(k + 2)}{2}$.\n  - This matches the formula for $n = k + 1$: $\\frac{(k + 1)((k + 1) + 1)}{2}$.\n\n**Takeaway / Complexity:** The closed-form sum $\\frac{n(n + 1)}{2}$ runs in constant $O(1)$ time and $O(1)$ space."
+    },
+    {
+      "id": "math-05-mutilated-chessboard",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Prove that an 8x8 chessboard with two diagonally opposite corner squares removed cannot be tiled by 1x2 dominoes.",
+      "latencyMs": 19837,
+      "ttftMs": 879,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "c77d4720-f305-4956-ba86-5806178974f1",
+          "domain": "cp_math",
+          "title": "Mathematical Induction & Sum of Consecutive Odd Numbers",
+          "topic": "Induction, Telescoping & Odd Sums",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Mathematical_induction",
+          "similarity": 0.597663243507719
+        }
+      ],
+      "thinkingLength": 128,
+      "answerLength": 1125,
+      "score": 93,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 23,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "color",
+          "black",
+          "white",
+          "parity"
+        ],
+        [
+          "opposite",
+          "same color"
+        ],
+        [
+          "30",
+          "32",
+          "domin"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "62",
+          "31"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Chessboard Domino Tiling). Zero-code, zero-Katex fences, 4-part structure (Claim, Intuition, Proof, Takeaway).",
+      "answerText": "**Claim:** An $8 \\times 8$ chessboard with two diagonally opposite corner squares removed cannot be tiled completely by $1 \\times 2$ dominoes.\n\n**Intuition:** Each domino covers exactly one black and one white square. Removing two diagonally opposite corners removes two squares of the same color, leaving an imbalance.\n\n**Proof:** Label each square as black ($B$) or white ($W$) according to the checkerboard coloring rule—black if the sum of row index plus column index is odd, white otherwise. An $8 \\times 8$ chessboard has $32$ black squares and $32$ white squares. Removing two diagonally opposite corners always removes two squares of the same color: either both black or both white. Therefore, after removal, there will be $30$ squares of one color and $32$ of the other, making it impossible to pair every remaining square with a matching color partner using only $1 \\times 2$ dominoes.\n\n**Takeaway:** Any rectangular grid whose dimensions are both even can be perfectly tiled by $1 \\times 2$ dominoes unless removing two diagonally opposite corners leaves an imbalance between the number of black and white squares."
+    },
+    {
+      "id": "math-06-combinatorial-handshaking",
+      "category": "pure_math_proofs",
+      "mode": "proof",
+      "prompt": "Use double counting to prove the Handshaking Lemma: in any finite simple graph G = (V, E), the sum of vertex degrees equals 2|E|.",
+      "latencyMs": 20288,
+      "ttftMs": 927,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "41923b97-19ba-4095-b802-8ac6ca82ea1e",
+          "domain": "cp_math",
+          "title": "Combinatorial Bijections & Double Counting",
+          "topic": "Bijections & Double Counting",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Double_counting_(proof_technique)",
+          "similarity": 0.699977535343742
+        },
+        {
+          "id": "b22eea46-40e2-4ab2-b5db-b7dd5a0dc926",
+          "domain": "cp_math",
+          "title": "Coin Change & Counting vs. Optimization DP — Avoiding Double Counting",
+          "topic": "DP Counting & Transitions",
+          "sourceUrl": "https://www.youtube.com/watch?v=YBSt1jYwVfU",
+          "similarity": 0.605835687635875
+        },
+        {
+          "id": "815dd48a-1747-4983-a5aa-74b3d042f334",
+          "domain": "cp_math",
+          "title": "Graphs: BFS Layers, DFS Trees & Topological Sort (Kahn's Invariant)",
+          "topic": "Graphs & Topological Ordering",
+          "sourceUrl": "https://www.youtube.com/watch?v=EgI5nU9etnU",
+          "similarity": 0.619218783450156
+        }
+      ],
+      "thinkingLength": 122,
+      "answerLength": 864,
+      "score": 88,
+      "grade": "B",
+      "deterministicPass": false,
+      "pass": false,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 13,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "double counting",
+          "incidence",
+          "count"
+        ],
+        [
+          "deg",
+          "degree"
+        ],
+        [
+          "2|e|",
+          "2 |e|",
+          "twice"
+        ],
+        [
+          "two endpoints",
+          "2 endpoints",
+          "each edge"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [
+        "irrelevant_cp_rag_citations:Coin Change & Counting vs. Optimization DP — Avoiding Double Counting; Graphs: BFS Layers, DFS Trees & Topological Sort (Kahn's Invariant)"
+      ],
+      "notes": [],
+      "thinkingText": "Mode: Proof Mode (Combinatorial Bijection). Zero-code, zero-syntax blocks, clean 4-part structure with exact Big-O bounds.",
+      "answerText": "**Claim:** In any finite simple graph $G = (V, E)$, the sum of vertex degrees equals twice the number of edges: $\\sum_{v \\in V} \\deg(v) = 2|E|$.\n\n**Intuition:** Each edge contributes exactly two endpoints, so summing up all vertex degrees counts every edge twice.\n\n**Proof (Bijection):** Let $S$ be the set of ordered $(v, e)$ pairs where $v \\in V$ is a vertex and $e \\in E$ is an incident edge. We construct a bijection $f: S \\to E \\times V$:\n- **Forward mapping:** Map each $(v, e)$ pair to $(e, v)$.\n- **Inverse mapping:** Map each $(e, v)$ pair back to $(v, e)$.\n\nSince both mappings are clearly reversible and preserve cardinality, $|S| = |E| \\cdot |V| = 2|E|$, implying $\\sum_{v \\in V} \\deg(v) = 2|E|$.\n\n**Takeaway (Complexity):** The proof runs in $O(|V| + |E|)$ time and $O(1)$ extra space, leveraging the combinatorial symmetry between vertices and edges."
+    }
+  ]
+}

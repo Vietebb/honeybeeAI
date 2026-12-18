@@ -1,9 +1,9 @@
 """
-Modal QLoRA fine-tuning pipeline for honeybeeAI (Qwen/Qwen2.5-3B-Instruct).
+Modal QLoRA fine-tuning pipeline for honeybeeAI (Qwen/Qwen2.5-7B-Instruct).
 
 Usage:
   modal run ml/modal/train_lora.py
-  modal run ml/modal/train_lora.py --epochs 3 --lr 2e-4
+  modal run ml/modal/train_lora.py --epochs 3 --lr 1.5e-4
 """
 
 from __future__ import annotations
@@ -14,10 +14,10 @@ from pathlib import Path
 import modal
 
 APP_NAME = "honeybee-qlora-trainer"
-BASE_MODEL_ID = "Qwen/Qwen2.5-3B-Instruct"
+BASE_MODEL_ID = "Qwen/Qwen2.5-7B-Instruct"
 VOLUME_NAME = "honeybee-models"
-ADAPTER_DIR = "/models/honeybee-qwen-3b-lora"
-MERGED_DIR = "/models/honeybee-qwen-3b-merged"
+ADAPTER_DIR = "/models/honeybee-qwen-7b-lora"
+MERGED_DIR = "/models/honeybee-qwen-7b-merged"
 REMOTE_DATASET_PATH = "/workspace/honeybee_train.jsonl"
 LOCAL_DATASET_PATH = Path(__file__).resolve().parent.parent / "dataset" / "honeybee_train.jsonl"
 
@@ -73,9 +73,9 @@ def _build_sft_config(
     if "dataset_text_field" in sig_params:
         kwargs["dataset_text_field"] = "text"
     if "max_length" in sig_params:
-        kwargs["max_length"] = 1536
+        kwargs["max_length"] = 2048
     elif "max_seq_length" in sig_params:
-        kwargs["max_seq_length"] = 1536
+        kwargs["max_seq_length"] = 2048
     if "packing" in sig_params:
         kwargs["packing"] = False
     if "gradient_checkpointing_kwargs" in sig_params:
@@ -86,12 +86,13 @@ def _build_sft_config(
 @app.function(
     image=image,
     gpu="L4",
-    timeout=1800,
+    memory=32768,
+    timeout=2400,
     volumes={"/models": model_volume},
 )
 def train_qlora(
     epochs: int = 3,
-    learning_rate: float = 2e-4,
+    learning_rate: float = 1.5e-4,
     max_steps: int = -1,
     skip_merge: bool = False,
 ) -> dict:
@@ -218,17 +219,27 @@ def train_qlora(
 
         base_fp16 = AutoModelForCausalLM.from_pretrained(
             BASE_MODEL_ID,
-            torch_dtype=torch.float16,
-            device_map="auto",
+            torch_dtype=torch.bfloat16 if use_bf16 else torch.float16,
+            device_map="cpu",
+            low_cpu_mem_usage=True,
             trust_remote_code=True,
         )
-        peft_loaded = PeftModel.from_pretrained(base_fp16, ADAPTER_DIR)
+        peft_loaded = PeftModel.from_pretrained(
+            base_fp16,
+            ADAPTER_DIR,
+            device_map="cpu",
+        )
         merged_model = peft_loaded.merge_and_unload()
 
         Path(MERGED_DIR).mkdir(parents=True, exist_ok=True)
         merged_model.save_pretrained(MERGED_DIR, safe_serialization=True)
         tokenizer.save_pretrained(MERGED_DIR)
         merged_saved = True
+
+        del merged_model
+        del peft_loaded
+        del base_fp16
+        gc.collect()
 
     model_volume.commit()
 
@@ -245,7 +256,7 @@ def train_qlora(
 @app.local_entrypoint()
 def main(
     epochs: int = 3,
-    lr: float = 2e-4,
+    lr: float = 1.5e-4,
     max_steps: int = -1,
     skip_merge: bool = False,
 ) -> None:

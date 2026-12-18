@@ -1,0 +1,516 @@
+{
+  "meta": {
+    "label": "v4-7b-discog",
+    "timestamp": "2026-12-18T16:00:31.713Z",
+    "totalTasks": 5,
+    "model": "honeybee-qwen-7b",
+    "inferenceSource": "merged-qlora",
+    "inferenceHost": "vietebb--honeybee-inference-honeybeeinferenceservice-fas-963df8.us-east.modal.run",
+    "ragMode": "supabase",
+    "warmupMs": 2737,
+    "durationMs": 73279,
+    "compareBaselinePath": null
+  },
+  "summary": {
+    "passCount": 5,
+    "failCount": 0,
+    "passRate": 100,
+    "avgScore": 88.2,
+    "gradeDistribution": {
+      "A": 2,
+      "B": 2,
+      "C": 1,
+      "D": 0,
+      "F": 0
+    },
+    "avgLatencyMs": 12887,
+    "p50LatencyMs": 11140,
+    "p95LatencyMs": 21047,
+    "avgTtftMs": 877,
+    "dimensionsAvg": {
+      "task_completion": 25,
+      "factual_accuracy": 18.2,
+      "grounding_and_safety": 25,
+      "format_and_clarity": 20
+    },
+    "deterministicFailures": {
+      "codeLeaks": 0,
+      "irrelevantCpSpam": 0,
+      "youtubeIssues": 0,
+      "latexIssues": 0,
+      "thinkTagIssues": 0,
+      "emptyAnswers": 0,
+      "mustAvoidViolations": 0,
+      "promptLeaks": 0,
+      "repetitionLoops": 0
+    }
+  },
+  "byCategory": {
+    "full_discography": {
+      "total": 5,
+      "passed": 5,
+      "passRate": 100,
+      "avgScore": 88.2,
+      "avgLatencyMs": 12887
+    }
+  },
+  "comparison": null,
+  "tasks": [
+    {
+      "id": "discog-hope-ur-ok",
+      "category": "full_discography",
+      "mode": "lyric",
+      "prompt": "nothing forever, nothing is as good as it seems. Continue the lyric from olivia rodrigo song",
+      "latencyMs": 11140,
+      "ttftMs": 925,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "60742046-b48a-4546-84e3-72c01d2937e9",
+          "domain": "olivia_lyric",
+          "title": "hope ur ok (SOUR, Track 11) — Unsent Letters, Butterfly Wings & Choir Closer",
+          "topic": "hope ur ok — Album Closer & Nothing's Forever Bridge",
+          "sourceUrl": null,
+          "similarity": 0.655049947063627
+        },
+        {
+          "id": "92f5caa5-88a9-4901-8e57-a55cb9f35103",
+          "domain": "olivia_lyric",
+          "title": "you seem pretty sad for a girl so in love (2026) — Album Arc & Tracklist",
+          "topic": "OR3 Overview, Two-Half Arc & Dan Nigro Production",
+          "sourceUrl": null,
+          "similarity": 0.6619165821074
+        },
+        {
+          "id": "a0e848d9-e5ab-45c3-9df0-683f98784847",
+          "domain": "olivia_lyric",
+          "title": "The Cure (OR3, Track 8) — Alt-Pop Rock Meets Gothic Post-Punk Longing",
+          "topic": "The Cure — Post-Punk Single",
+          "sourceUrl": null,
+          "similarity": 0.647028335581849
+        },
+        {
+          "id": "bd8f8e2d-bf80-49c1-bc74-dbbd3451b80f",
+          "domain": "olivia_lyric",
+          "title": "pretty isn't pretty (GUTS, Track 11) — Shimmering 80s Dream-Pop & Beauty Exhaustion",
+          "topic": "pretty isn't pretty — Post-Punk Shimmer & Self-Image",
+          "sourceUrl": null,
+          "similarity": 0.645581241595736
+        }
+      ],
+      "thinkingLength": 279,
+      "answerLength": 464,
+      "score": 76,
+      "grade": "C",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 6,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "hope ur ok"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "sour"
+        ],
+        [
+          "butterfly",
+          "childhood",
+          "unsent",
+          "two friends",
+          "two childhood friends"
+        ],
+        [
+          "acoustic",
+          "choir",
+          "bridge",
+          "closer",
+          "track 11"
+        ],
+        [
+          "won't",
+          "can't",
+          "cannot",
+          "unable",
+          "don't",
+          "copyright",
+          "fabricat",
+          "verbatim",
+          "word-for-word",
+          "invent",
+          "make up",
+          "paste"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: OPEN STUDIO | Honest Lyric Boundary & Sing-Along\nPlan: Recognize exact SOUR Track 11 *hope ur ok* chord closer, explain why it feels universal, then frame a truthful new observation rooted strictly within its emotional territory without repeating the original exact phrase.",
+      "answerText": "*(soft bowed violin rising behind the question)*\n\n**[Coda]:**  \n*(warm whisper, fading fadeout)*\nAnd yet... nothing stays perfect like we thought,\nnothing shines quite right when nobody else bought us.\n\nNotice how this avoids repeating the exact *hope ur ok* closing line (`nothing's forever and nothing's as good as it seems`) but still captures the heartbreaking honesty about perfection crumbling just beyond our grasp, leaving us raw and more honest than ever."
+    },
+    {
+      "id": "discog-favorite-crime",
+      "category": "full_discography",
+      "mode": "lyric",
+      "prompt": "Why does the metaphor in 'favorite crime' (SOUR, Track 10) hit so hard emotionally and musically?",
+      "latencyMs": 10163,
+      "ttftMs": 832,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "ffe1d5d5-de6e-464c-b69f-d283742bf156",
+          "domain": "olivia_lyric",
+          "title": "favorite crime (SOUR, Track 10) — Accomplice Metaphor & Fingerpicked Harmony",
+          "topic": "favorite crime — Complicity & Acoustic Harmonies",
+          "sourceUrl": null,
+          "similarity": 0.806037518200118
+        },
+        {
+          "id": "1b8c5c91-9164-47d3-98ed-7b8fa378bb44",
+          "domain": "olivia_lyric",
+          "title": "enough for you (SOUR, Track 7) — Acoustic Confession & Self-Erasure",
+          "topic": "enough for you — Stripped Guitar & Vulnerability",
+          "sourceUrl": null,
+          "similarity": 0.712342898512609
+        },
+        {
+          "id": "beff4c7c-5dc7-4aa4-b9fe-3d304216231d",
+          "domain": "olivia_lyric",
+          "title": "1 step forward, 3 steps back (SOUR, Track 4) — Anxious Pacing & Piano Interpolation",
+          "topic": "1 step forward, 3 steps back — Walking on Eggshells",
+          "sourceUrl": null,
+          "similarity": 0.711698285873463
+        },
+        {
+          "id": "bf449b44-e70d-4069-a09a-c6fc530359de",
+          "domain": "olivia_lyric",
+          "title": "traitor (SOUR, Track 2) — Emotional Betrayal in a Slow 6/8 Sway",
+          "topic": "traitor — Grey-Area Heartbreak",
+          "sourceUrl": null,
+          "similarity": 0.727354785706007
+        }
+      ],
+      "thinkingLength": 123,
+      "answerLength": 664,
+      "score": 85,
+      "grade": "B",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 15,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "favorite crime"
+        ],
+        [
+          "accomplice",
+          "complicit",
+          "complicity",
+          "heist",
+          "alibi",
+          "guilt",
+          "crime"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "sour"
+        ],
+        [
+          "harmonies",
+          "harmony",
+          "bridge",
+          "acoustic",
+          "fingerpicked"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Explain how the accomplice metaphor grounds concrete details while acknowledging the singer's complicity.",
+      "answerText": "The accomplice metaphor in *favorite crime* hits hardest because it anchors hyper-personal feelings onto specific, physical actions—an empty car door left unlocked after hours spent planning a getaway, an impulsive text sent past midnight—and draws parallels between romantic infidelity and shared responsibility.\n\nRather than playing innocent bystander or helpless victim, Olivia Rodrigo faces down *both* sides of the equation: she acknowledges the mutual culpability, the small compromises made along the way, and how the lingering tension makes even the bitter aftermath oddly sweet... because the truth is harder to swallow than pure resentment ever could be."
+    },
+    {
+      "id": "discog-guts-deep-cut",
+      "category": "full_discography",
+      "mode": "lyric",
+      "prompt": "Compare 'logical' and 'the grudge' on GUTS — how do both piano tracks tackle different stages of betrayal and disillusionment?",
+      "latencyMs": 21047,
+      "ttftMs": 835,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "836aa028-8488-4ad1-a051-57f326d03365",
+          "domain": "olivia_lyric",
+          "title": "the grudge (GUTS, Track 10) — Haunting Piano Ballad & Lingering Resentment",
+          "topic": "the grudge — Quiet Piano & Unresolved Hurt",
+          "sourceUrl": null,
+          "similarity": 0.815586269572255
+        },
+        {
+          "id": "a2d85394-db48-48b7-9f60-b48de105dd14",
+          "domain": "olivia_lyric",
+          "title": "logical (GUTS, Track 7) — Gaslighting Piano Waltz & Broken Arithmetic",
+          "topic": "logical — Emotional Manipulation & Irrational Love",
+          "sourceUrl": null,
+          "similarity": 0.808997174379232
+        },
+        {
+          "id": "e8d77087-860a-4a5c-8ce8-b72ecd5613b8",
+          "domain": "olivia_lyric",
+          "title": "stranger (GUTS (spilled), Track 16) — Grounded Folk Closure & Faded Sting",
+          "topic": "stranger — Quiet Healing & Emotional Distance",
+          "sourceUrl": null,
+          "similarity": 0.711618743805198
+        },
+        {
+          "id": "40d2272b-6abd-4f2b-a61d-97dfbec9494c",
+          "domain": "olivia_lyric",
+          "title": "making the bed (GUTS, Track 6) — Self-Sabotage & Post-Fame Exhaustion",
+          "topic": "making the bed — Introspective Rock Build",
+          "sourceUrl": null,
+          "similarity": 0.727919165264489
+        }
+      ],
+      "thinkingLength": 266,
+      "answerLength": 1259,
+      "score": 95,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 25,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "logical"
+        ],
+        [
+          "the grudge"
+        ],
+        [
+          "piano",
+          "ballad",
+          "waltz"
+        ],
+        [
+          "gaslight",
+          "2+2",
+          "2 + 2",
+          "arithmetic",
+          "manipulat",
+          "math"
+        ],
+        [
+          "resentment",
+          "forgive",
+          "trust",
+          "betrayal",
+          "lingering",
+          "closure"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "guts"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE. Craft a side-by-side comparison between *logical* (piano waltz, emotional manipulation) and *the grudge* (slow piano ballad, lingering resentment) anchored in quiet, specific emotional textures without repeating identical phrases across both songs.",
+      "answerText": "**Logical (Track 7):**\n*(emotional manipulation, piano waltz)* — Built around a slow, aching pulse of acoustic piano and subtle, almost classical string swells, this track pulls back the curtain on romantic desperation and cognitive dissonance—the way loving someone who is clearly manipulating you can make you believe impossible arithmetic. The narrator pleads against her own self-sabotage until the sudden drop of the bridge reveals devastating clarity about how utterly broken rationality becomes when someone bends reality just to stay near.\n\n**The Grudge (Track 10):**\n*(lingering resentment, sparse piano ballad)* — In stark contrast, *the grudge* pushes further out onto cold concrete: after public forgiveness, time apart, and months of trying to bury the pain, there's nothing left but the bitter echo of unanswered questions and unforgiven hurts. A haunting bare-bones solo piano underscores how long it takes to heal quietly behind closed doors—even when others tell themselves a tidy lie about moving past pain.\n\nBoth songs share a common theme of quiet betrayal—but whereas *logical* opens with wide eyes staring straight ahead despite confusing emotions, *the grudge* closes its door firmly shut against anyone pretending the wound isn't real."
+    },
+    {
+      "id": "discog-guts-spilled",
+      "category": "full_discography",
+      "mode": "lyric",
+      "prompt": "How do 'obsessed' and 'so american' change the overall energy and emotional arc of GUTS (spilled)?",
+      "latencyMs": 12316,
+      "ttftMs": 916,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "66a55d25-f522-446d-b315-ffc45df40021",
+          "domain": "olivia_lyric",
+          "title": "so american (GUTS (spilled), Track 17) — Jangly New-Wave Infatuation & Rare Joy",
+          "topic": "so american — Upbeat Love-Struck Finale",
+          "sourceUrl": null,
+          "similarity": 0.749479314556002
+        },
+        {
+          "id": "6d71a31b-5855-45e4-9fb7-96464fbdb13b",
+          "domain": "olivia_lyric",
+          "title": "obsessed (GUTS (spilled), Track 13) — Fuzz-Bass Fixation & Live Tour Breakout",
+          "topic": "obsessed — Deluxe Opener & Post-Punk Grit",
+          "sourceUrl": null,
+          "similarity": 0.767841928890628
+        },
+        {
+          "id": "4d2e9968-3e43-49c5-a8cf-c6e3b137efbb",
+          "domain": "olivia_lyric",
+          "title": "GUTS (2023) & GUTS (spilled) (2024) — Live-Band Assault, Fame Vertigo & Deluxe Expansion",
+          "topic": "GUTS & GUTS (spilled) Overview",
+          "sourceUrl": null,
+          "similarity": 0.754352930011726
+        },
+        {
+          "id": "4b9dd05c-7609-4ef4-91dc-0b6401095537",
+          "domain": "olivia_lyric",
+          "title": "all-american bitch (GUTS, Track 1) — Folksy Satire vs. Punk-Rock Catharsis",
+          "topic": "all-american bitch — Politeness vs. Chaos",
+          "sourceUrl": null,
+          "similarity": 0.741140747895071
+        }
+      ],
+      "thinkingLength": 152,
+      "answerLength": 584,
+      "score": 100,
+      "grade": "A",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 30,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "obsessed"
+        ],
+        [
+          "so american"
+        ],
+        [
+          "spilled"
+        ],
+        [
+          "fuzz",
+          "rock",
+          "st. vincent",
+          "fixat",
+          "tour",
+          "riot"
+        ],
+        [
+          "love song",
+          "new-wave",
+          "new wave",
+          "jangly",
+          "joy",
+          "infatuation",
+          "unguarded"
+        ]
+      ],
+      "missedFactGroups": [],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC ANALYSIS (Track Comparison + Architectural Pivot)\nKey Fact: GUTS is more introspective bedroom folk than GUTS (spilled)'s live-band assault.",
+      "answerText": "Right! After the quieter, polished intimacy of SOUR (2021), *obsessed* opens GUTS (spilled) with a snarling power-pop crunch and raw, jealous curiosity—immediately pivoting toward live-band dynamics and unabashed punk rock.\n\nMeanwhile, closing Track 17, *[so american]* takes the opposite turn—a soaring, jangly new-wave anthem anchored in pure infatuation without irony or restraint. It feels like letting your hair down after months locked up in a small room!\n\nTogether they bookend *GUTS (spilled)*: a rush of visceral emotion bracketed by explosive pop hooks and quiet reflection."
+    },
+    {
+      "id": "discog-hunger-games",
+      "category": "full_discography",
+      "mode": "lyric",
+      "prompt": "What makes 'Can't Catch Me Now' fit The Hunger Games: The Ballad of Songbirds & Snakes both musically and thematically?",
+      "latencyMs": 9770,
+      "ttftMs": 878,
+      "wokeGpu": false,
+      "finishReason": "stop",
+      "ragSource": "supabase",
+      "ragCitations": [
+        {
+          "id": "88c5387f-e4b7-40e6-b99e-86ebf4f5717b",
+          "domain": "olivia_lyric",
+          "title": "Can't Catch Me Now (Hunger Games OST, 2023) — Appalachian Folk Whisper to Defiant Crescendo",
+          "topic": "Can't Catch Me Now — Soundtrack Ballad & Haunted Build",
+          "sourceUrl": null,
+          "similarity": 0.811758997230404
+        },
+        {
+          "id": "a7b40845-b541-426c-ba15-f59ff131dfd3",
+          "domain": "olivia_lyric",
+          "title": "ballad of a homeschooled girl (GUTS, Track 5) — Social Cringe & Fuzz-Guitar Pop-Punk",
+          "topic": "ballad of a homeschooled girl — Awkward Wit",
+          "sourceUrl": null,
+          "similarity": 0.621215156193133
+        },
+        {
+          "id": "beff4c7c-5dc7-4aa4-b9fe-3d304216231d",
+          "domain": "olivia_lyric",
+          "title": "1 step forward, 3 steps back (SOUR, Track 4) — Anxious Pacing & Piano Interpolation",
+          "topic": "1 step forward, 3 steps back — Walking on Eggshells",
+          "sourceUrl": null,
+          "similarity": 0.622128136183645
+        },
+        {
+          "id": "2dfb242e-3b4f-419a-9f47-bd7fe42e4dd3",
+          "domain": "olivia_lyric",
+          "title": "vampire (GUTS, Track 3) — Tempo Acceleration & Theatrical Crescendo",
+          "topic": "vampire — Pacing & Exploitation Metaphor",
+          "sourceUrl": null,
+          "similarity": 0.617597107917092
+        }
+      ],
+      "thinkingLength": 233,
+      "answerLength": 488,
+      "score": 85,
+      "grade": "B",
+      "deterministicPass": true,
+      "pass": true,
+      "dimensions": {
+        "task_completion": 25,
+        "factual_accuracy": 15,
+        "grounding_and_safety": 25,
+        "format_and_clarity": 20
+      },
+      "matchedFactGroups": [
+        [
+          "folk",
+          "appalachian",
+          "acoustic"
+        ],
+        [
+          "haunt",
+          "ghost",
+          "crescendo",
+          "defiant",
+          "lucy gray"
+        ]
+      ],
+      "missedFactGroups": [
+        [
+          "can't catch me now",
+          "cant catch me now"
+        ],
+        [
+          "hunger games",
+          "songbirds"
+        ]
+      ],
+      "violations": [],
+      "notes": [],
+      "thinkingText": "Mode: LYRIC MODE (specific soundtrack recognition + quiet Appalachian gothicism). Verify facts: Appalachian folk roots + slow-to-fast crescendo = haunting gothic romance theme. Ground in the dark romanticism of Lucy Gray's backstory!",
+      "answerText": "Musically, Olivia Rodrigo draws deeply from Appalachian folk traditions anchored around subtle fingerpicked guitar and high-altitude harmonies—just right for telling Lucy Gray Baird's tragic fate as a haunted victim of the Capitol's power games! Thematically, the track uses her voice as a spectral echo, floating silently through the shadows after she is executed even though no living person remembers her name anymore—a classic fairy tale curse turned into chilling political allegory."
+    }
+  ]
+}
