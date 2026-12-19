@@ -83,8 +83,8 @@ export function parseTelegramCommand(text: string | null | undefined): ParsedTel
       return arg ? { type: "ask", prompt: arg } : { type: "help" };
     case "/mode": {
       const normalized = arg.toLowerCase();
-      if (normalized === "lyric" || normalized === "proof") {
-        return { type: "mode", mode: normalized, rawArg: arg };
+      if (normalized === "lyric") {
+        return { type: "mode", mode: "lyric", rawArg: arg };
       }
       return { type: "mode", mode: null, rawArg: arg };
     }
@@ -221,10 +221,10 @@ export async function handleTelegramUpdate(
     await sendTelegramMessage(
       chatId,
       [
-        "honeybeeAI Live Studio Commands:",
-        "/ask <prompt> — Queue a prompt in the live room",
-        "/mode <lyric|proof> — Switch room mode (Lyric Mode vs Proof Mode)",
-        "/status — Check room mode, active run & queue length",
+        "honeybeeAI — Olivia Rodrigo & Music Studio Commands:",
+        "/ask <prompt> — Queue a music or Olivia Rodrigo prompt in the live room",
+        "/mode lyric — Confirm Lyric Mode (honeybeeAI is a pure music studio)",
+        "/status — Check room status, active run & queue length",
         "/room [slug] — View or switch target room",
         "",
         `Watch live: ${buildRoomUrl(activeSlug)}`,
@@ -236,7 +236,7 @@ export async function handleTelegramUpdate(
   if (parsed.type === "unknown") {
     await sendTelegramMessage(
       chatId,
-      `Unknown command ${parsed.command}. Use /ask <prompt>, /mode <lyric|proof>, /status, or /room [slug].`
+      `Unknown command ${parsed.command}. Use /ask <prompt>, /mode lyric, /status, or /room [slug].`
     );
     return { ok: true, action: "unknown_command" };
   }
@@ -270,7 +270,7 @@ export async function handleTelegramUpdate(
     chatRooms.set(chatId, targetRoom.slug);
     await sendTelegramMessage(
       chatId,
-      `Switched to "${targetRoom.title}" (${targetRoom.mode === "lyric" ? "Lyric Mode" : "Proof Mode"}).\nWatch live: ${buildRoomUrl(targetRoom.slug)}`
+      `Switched to "${targetRoom.title}" (Lyric Mode — Olivia Rodrigo & Music).\nWatch live: ${buildRoomUrl(targetRoom.slug)}`
     );
     return { ok: true, action: "room_switched" };
   }
@@ -293,13 +293,12 @@ export async function handleTelegramUpdate(
       .eq("room_id", room.id)
       .eq("status", "queued");
 
-    const modeLabel = room.mode === "lyric" ? "Lyric Mode" : "Proof Mode";
     const statusLabel = room.active_run_id ? "ON AIR" : "IDLE";
     await sendTelegramMessage(
       chatId,
       [
         `Room: ${room.title} (${room.slug})`,
-        `Status: ${statusLabel} | Mode: ${modeLabel}`,
+        `Status: ${statusLabel} | Studio: Lyric Mode (Music & Olivia Rodrigo)`,
         `Queued prompts: ${count ?? 0}`,
         `Watch live: ${buildRoomUrl(room.slug)}`,
       ].join("\n")
@@ -309,28 +308,30 @@ export async function handleTelegramUpdate(
 
   if (parsed.type === "mode") {
     if (!parsed.mode) {
-      await sendTelegramMessage(
-        chatId,
-        `Usage: /mode lyric OR /mode proof (current: ${room.mode})`
-      );
+      const normalized = parsed.rawArg.toLowerCase();
+      const messageText =
+        normalized === "proof"
+          ? "honeybeeAI is now a pure Olivia Rodrigo & music studio — Proof Mode has been retired. Ask me anything about lyrics, songwriting, albums, or music!"
+          : "honeybeeAI is music-only (Lyric Mode). Use /ask <prompt> to chat about Olivia Rodrigo & music.";
+      await sendTelegramMessage(chatId, messageText);
       return { ok: true, action: "mode_invalid" };
     }
     const user = await resolveTelegramUser(message.from);
     await supabase
       .from("hb_rooms")
-      .update({ mode: parsed.mode })
+      .update({ mode: "lyric" })
       .eq("id", room.id);
 
     await broadcastRoomEvent(room.slug, "mode:changed", {
-      mode: parsed.mode,
+      mode: "lyric",
       byHandle: user.handle,
     });
 
     await sendTelegramMessage(
       chatId,
-      `Switched "${room.title}" to ${parsed.mode === "lyric" ? "Lyric Mode" : "Proof Mode"}.\nWatch live: ${buildRoomUrl(room.slug)}`
+      `"${room.title}" is locked in Lyric Mode (Olivia Rodrigo & Music).\nWatch live: ${buildRoomUrl(room.slug)}`
     );
-    return { ok: true, action: `mode_${parsed.mode}` };
+    return { ok: true, action: "mode_lyric" };
   }
 
   // parsed.type === "ask"
@@ -345,7 +346,7 @@ export async function handleTelegramUpdate(
 
   const verdict = await moderateUserPrompt(supabase, {
     text: prompt,
-    mode: room.mode,
+    mode: "lyric",
     kind: "prompt",
   });
   if (!verdict.allowed) {
@@ -361,7 +362,7 @@ export async function handleTelegramUpdate(
       room_id: room.id,
       author_id: user.id,
       prompt,
-      mode: room.mode,
+      mode: "lyric",
       source: "telegram",
       telegram_chat_id: chatId,
       status: "queued",
@@ -395,10 +396,9 @@ export async function handleTelegramUpdate(
       slug: room.slug,
       queueItemId: queuedItem.id,
     });
-    const modeTag = result.mode === "lyric" ? "Lyric Mode" : "Proof Mode";
     await sendTelegramMessage(
       chatId,
-      `${result.answerText}\n\n[${modeTag}] Watch live: ${buildRoomUrl(room.slug)}`
+      `${result.answerText}\n\n[Lyric Mode] Watch live: ${buildRoomUrl(room.slug)}`
     );
     return { ok: true, action: "ask_completed" };
   } catch (err) {

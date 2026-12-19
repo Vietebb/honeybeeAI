@@ -7,24 +7,32 @@ import type { HoneybeeMode } from "./types";
 
 const QUICK_STEERS = [
   {
-    label: "Simpler intuition",
-    steer: "Simpler intuition without sacrificing the core invariant",
+    label: "More emotional depth",
+    steer: "Go deeper into the emotional subtext and songwriting imagery",
   },
   {
-    label: "Show example",
-    steer: "Walk through a concrete step-by-step example",
+    label: "Write a bridge",
+    steer: "Write or analyze an Olivia-style bridge that builds vocal tension",
+  },
+  {
+    label: "Compare eras",
+    steer: "Compare across SOUR, GUTS, and her new album era",
   },
   {
     label: "Shorten",
-    steer: "Give me the short, high-signal takeaway",
+    steer: "Give me the short, high-signal music takeaway",
+  },
+  {
+    label: "Make it punchier",
+    steer: "Make the phrasing sharper, punchier, and more vivid",
   },
 ];
 
 interface RedirectDockProps {
-  mode: HoneybeeMode;
+  mode?: HoneybeeMode;
   isStreaming: boolean;
   promptDraft: string;
-  promptModeOverride: HoneybeeMode | null;
+  promptModeOverride?: HoneybeeMode | null;
   isSendPending: boolean;
   promptError: string | null;
   queueError?: string | null;
@@ -32,17 +40,15 @@ interface RedirectDockProps {
   isRedirectPending: boolean;
   redirectError: string | null;
   onChangePromptDraft: (value: string) => void;
-  onChangePromptMode: (mode: HoneybeeMode | null) => void;
+  onChangePromptMode?: (mode: HoneybeeMode | null) => void;
   onSendPrompt: () => Promise<void>;
   onChangeSteerDraft: (value: string) => void;
   onSubmitRedirect: (steerText: string) => Promise<void>;
 }
 
 export function RedirectDock({
-  mode,
   isStreaming,
   promptDraft,
-  promptModeOverride,
   isSendPending,
   promptError,
   queueError,
@@ -50,12 +56,10 @@ export function RedirectDock({
   isRedirectPending,
   redirectError,
   onChangePromptDraft,
-  onChangePromptMode,
   onSendPrompt,
   onChangeSteerDraft,
   onSubmitRedirect,
 }: RedirectDockProps) {
-  const effectiveMode = promptModeOverride ?? mode;
   const rawLength = promptDraft.length;
   const trimmedPrompt = promptDraft.trim();
   const isPromptOverLimit = trimmedPrompt.length > 1200;
@@ -120,33 +124,12 @@ export function RedirectDock({
               value={promptDraft}
               onChange={(e) => onChangePromptDraft(e.target.value)}
               onKeyDown={handlePromptKeyDown}
-              placeholder={
-                effectiveMode === "proof"
-                  ? "Ask for mathematical intuition, invariants, or proofs without code (Enter to send)..."
-                  : "Ask about Olivia Rodrigo's new album, SOUR, or GUTS (Enter to send)..."
-              }
+              placeholder="Ask about Olivia Rodrigo's new album, SOUR, GUTS, or write a lyric (Enter to send)..."
               className="min-h-[52px] w-full min-w-0 flex-1 resize-none rounded-md border border-hairline bg-elevated px-3 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none focus-visible:ring-2 focus-visible:ring-lyric"
             />
 
             <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onChangePromptMode(
-                      effectiveMode === "lyric" ? "proof" : "lyric"
-                    )
-                  }
-                  aria-label={`Prompt mode: ${effectiveMode === "proof" ? "Proof" : "Lyric"}. Click to switch.`}
-                  className={cn(
-                    "min-h-[44px] min-w-[44px] rounded-md border px-2.5 font-mono text-[11px] font-semibold uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric",
-                    effectiveMode === "proof"
-                      ? "border-proof/40 bg-proof/15 text-proof hover:bg-proof/25"
-                      : "border-lyric/40 bg-lyric/15 text-lyric hover:bg-lyric/25"
-                  )}
-                >
-                  {effectiveMode === "proof" ? "Proof" : "Lyric"}
-                </button>
                 <span
                   className={cn(
                     "font-mono text-[11px] tabular-nums",
@@ -160,12 +143,7 @@ export function RedirectDock({
               <button
                 type="submit"
                 disabled={isSendPending || !trimmedPrompt || isPromptOverLimit}
-                className={cn(
-                  "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md px-4 text-xs font-semibold text-canvas transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50",
-                  effectiveMode === "proof"
-                    ? "bg-proof hover:bg-proof/90"
-                    : "bg-lyric hover:bg-lyric/90"
-                )}
+                className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md bg-lyric px-4 text-xs font-semibold text-canvas transition-colors duration-150 hover:bg-lyric/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{isSendPending ? "Sending..." : "Send"}</span>
@@ -184,12 +162,7 @@ export function RedirectDock({
     >
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <CornerDownRight
-            className={cn(
-              "h-4 w-4",
-              mode === "proof" ? "text-proof" : "text-lyric"
-            )}
-          />
+          <CornerDownRight className="h-4 w-4 text-lyric" />
           <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-ink-primary">
             Mid-Stream Redirect
           </span>
@@ -251,12 +224,7 @@ export function RedirectDock({
           <button
             type="submit"
             disabled={isRedirectPending || !trimmedSteer || isSteerOverLimit}
-            className={cn(
-              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md px-4 text-xs font-semibold text-canvas transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50",
-              mode === "proof"
-                ? "bg-proof hover:bg-proof/90"
-                : "bg-lyric hover:bg-lyric/90"
-            )}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-md bg-lyric px-4 text-xs font-semibold text-canvas transition-colors duration-150 hover:bg-lyric/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" />
             <span>{isRedirectPending ? "Redirecting..." : "Redirect"}</span>

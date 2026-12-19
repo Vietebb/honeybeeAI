@@ -21,18 +21,18 @@ const { moderateUserPromptMock } = vi.hoisted(() => ({
 vi.mock("@/lib/ai/guardrail", () => ({
   moderateUserPrompt: moderateUserPromptMock,
   OFF_TOPIC_USER_MESSAGE:
-    "honeybeeAI only discusses music (especially Olivia Rodrigo) or math & coding proofs. Please reframe your prompt to fit the studio.",
+    "honeybeeAI only discusses music and Olivia Rodrigo (lyrics, songwriting, albums, production, and music culture). Please reframe your prompt to fit the music studio.",
   UNSAFE_USER_MESSAGE: "Your prompt violates studio safety rules and was blocked.",
 }));
 
 const mockRagChunks = [
   {
     id: "chunk-1",
-    domain: "cp_math" as const,
-    title: "Two Pointers Invariant",
-    topic: "Two Pointers",
-    content: "Maintain a monotonic window invariant so each pointer advances at most n times.",
-    sourceUrl: "https://www.youtube.com/watch?v=example1",
+    domain: "olivia_lyric" as const,
+    title: "Honeybee (OR3, Track 3)",
+    topic: "Honeybee — Devotion & Studio Namesake",
+    content: "All-on-red lullaby serving as the direct musical namesake of honeybeeAI.",
+    sourceUrl: null,
     similarity: 0.92,
   },
 ];
@@ -48,35 +48,32 @@ vi.mock("@/lib/ai/prompts", () => ({
 }));
 
 vi.mock("@/lib/ai/client", () => ({
-  sanitizeProofModeText: vi.fn((text: string) =>
-    text.replace(/```[\s\S]*?```/g, "[code omitted — proof intuition only]")
-  ),
   streamHoneybeeCompletion: vi.fn(async (_input, callbacks, signal?: AbortSignal) => {
-    callbacks.onThinkToken?.("Checking invariant... ");
+    callbacks.onThinkToken?.("Checking OR3 Track 3... ");
     if (signal?.aborted) {
       return {
-        thinkingText: "Checking invariant...",
+        thinkingText: "Checking OR3 Track 3...",
         answerText: "",
         aborted: true,
         wokeGpu: false,
-        model: "honeybee-qwen-3b",
+        model: "honeybee-qwen-7b",
         finishReason: "abort" as const,
       };
     }
-    callbacks.onAnswerToken?.("Two pointers preserve monotonicity.\n```py\nprint(1)\n```");
+    callbacks.onAnswerToken?.("Honeybee is my favorite track on OR3.");
     return {
-      thinkingText: "Checking invariant...",
-      answerText: "Two pointers preserve monotonicity.\n```py\nprint(1)\n```",
+      thinkingText: "Checking OR3 Track 3...",
+      answerText: "Honeybee is my favorite track on OR3.",
       aborted: false,
       wokeGpu: false,
-      model: "honeybee-qwen-3b",
+      model: "honeybee-qwen-7b",
       finishReason: "stop" as const,
     };
   }),
   checkInferenceHealth: vi.fn(async () => ({
     ok: true,
     provider: "mock",
-    model: "honeybee-qwen-3b",
+    model: "honeybee-qwen-7b",
     error: null,
   })),
 }));
@@ -199,7 +196,8 @@ describe("Zod Request Validators", () => {
     ).toBe(true);
     expect(CreateRoomSchema.safeParse({ title: "", slug: "BAD_SLUG" }).success).toBe(false);
 
-    expect(SwitchModeSchema.safeParse({ mode: "proof" }).success).toBe(true);
+    expect(SwitchModeSchema.safeParse({ mode: "lyric" }).success).toBe(true);
+    expect(SwitchModeSchema.safeParse({ mode: "proof" }).success).toBe(false);
     expect(SwitchModeSchema.safeParse({ mode: "code" }).success).toBe(false);
 
     expect(EnqueuePromptSchema.safeParse({ prompt: "  " }).success).toBe(false);
@@ -254,7 +252,7 @@ describe("Telegram Bot Security & Command Parsing", () => {
     });
     expect(parseTelegramCommand("/mode proof")).toEqual({
       type: "mode",
-      mode: "proof",
+      mode: null,
       rawArg: "proof",
     });
     expect(parseTelegramCommand("/mode invalid")).toEqual({
@@ -361,42 +359,42 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
     vi.restoreAllMocks();
   });
 
-  it("updates whiteboard invariants in proof mode without mutating previous state", () => {
+  it("updates whiteboard cleanly in lyric mode without mutating previous state", () => {
     const initial = {
       topic: "Main Stage",
-      invariants: [],
+      invariants: ["legacy invariant"],
       lyricMotifs: [],
       rollingSummary: "Ready.",
       citations: [],
     };
     const next = buildWhiteboardUpdate({
       current: initial,
-      mode: "proof",
-      prompt: "Explain why sliding window runs in O(n) time",
-      answer: "- Invariant: window sum stays <= k.\n- Complexity: O(n) amortized pointer moves.",
+      mode: "lyric",
+      prompt: "Explain Honeybee on OR3",
+      answer: "Honeybee is an all-on-red lullaby that drops all armor.",
       citations: [
         {
           id: "c1",
-          domain: "cp_math",
-          title: "Sliding Window Guide",
-          topic: "Sliding Window",
-          sourceUrl: "https://www.youtube.com/watch?v=abc",
+          domain: "olivia_lyric",
+          title: "Honeybee (OR3, Track 3)",
+          topic: "Honeybee — Devotion & Studio Namesake",
+          sourceUrl: null,
           similarity: 0.9,
         },
       ],
     });
-    expect(initial.invariants).toEqual([]);
-    expect(next.invariants.length).toBeGreaterThan(0);
+    expect(initial.invariants).toEqual(["legacy invariant"]);
+    expect(next.invariants).toEqual([]);
     expect(next.citations).toHaveLength(1);
-    expect(next.topic).toContain("sliding window");
+    expect(next.topic).toContain("Honeybee");
   });
 
-  it("runs a queued Proof Mode turn, sanitizes code blocks, and rejects concurrent 409 runs", async () => {
+  it("runs a queued Lyric Mode turn and rejects concurrent 409 runs", async () => {
     const roomState = {
       id: "room-1",
       slug: "main-stage",
       title: "Main Stage",
-      mode: "proof" as const,
+      mode: "lyric" as const,
       active_driver_id: null,
       active_run_id: null as string | null,
       whiteboard_json: {
@@ -416,8 +414,8 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
       id: "q-1",
       room_id: "room-1",
       author_id: "u-1",
-      prompt: "Explain two pointers invariant",
-      mode: "proof" as const,
+      prompt: "Tell me about Honeybee",
+      mode: "lyric" as const,
       source: "web" as const,
       status: "queued" as const,
       upvote_count: 3,
@@ -524,8 +522,8 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
     expect(events).toContain("token:think");
     expect(events).toContain("token:answer");
     expect(events).toContain("run:done");
-    expect(result.answerText).not.toContain("```");
-    expect(result.answerText).toContain("[code omitted");
+    expect(result.mode).toBe("lyric");
+    expect(result.answerText).toBe("Honeybee is my favorite track on OR3.");
     expect(roomState.active_run_id).toBeNull();
 
     // Concurrent lock check
@@ -711,10 +709,10 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
       signalStreamStarted = resolve;
     });
 
-    vi.mocked(streamHoneybeeCompletion).mockImplementationOnce(
+        vi.mocked(streamHoneybeeCompletion).mockImplementationOnce(
       async (_input, callbacks, signal?: AbortSignal) => {
-        await callbacks.onThinkToken?.("Sketching sliding window invariant...");
-        await callbacks.onAnswerToken?.("Partial proof.\n```cpp\nint x = 1;\n```");
+        await callbacks.onThinkToken?.("Sketching bridge shift...");
+        await callbacks.onAnswerToken?.("Partial lyric analysis.");
         signalStreamStarted();
 
         await new Promise<void>((resolve) => {
@@ -726,11 +724,11 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
         });
 
         return {
-          thinkingText: "Sketching sliding window invariant...",
-          answerText: "Partial proof.\n```cpp\nint x = 1;\n```",
+          thinkingText: "Sketching bridge shift...",
+          answerText: "Partial lyric analysis.",
           aborted: true,
           wokeGpu: false,
-          model: "honeybee-qwen-3b",
+          model: "honeybee-qwen-7b",
           finishReason: "abort",
         };
       }
@@ -748,20 +746,19 @@ describe("Room Runner, Whiteboard, Proof Sanitizer & Redirect Abort", () => {
       slug: "main-stage",
       userId: "u-1",
       byHandle: "olivia_dev",
-      steer: "Use a simpler prefix-sum analogy",
+      steer: "Compare to GUTS instead",
     });
 
     const turnResult = await turnPromise;
 
     expect(turnResult.redirected).toBe(true);
     expect(redirectRes.redirectedRunId).toBe(turnResult.runId);
-    expect(turnResult.answerText).not.toContain("```");
-    expect(turnResult.answerText).toContain("[code omitted");
+    expect(turnResult.mode).toBe("lyric");
+    expect(turnResult.answerText).toBe("Partial lyric analysis.");
 
     const assistantRow = db.messages.find((m) => m.id === turnResult.messageId);
     expect(assistantRow?.status).toBe("redirected");
-    expect(assistantRow?.thinking_text).toBe("Sketching sliding window invariant...");
-    expect(String(assistantRow?.answer_text ?? "")).not.toContain("```");
+    expect(assistantRow?.thinking_text).toBe("Sketching bridge shift...");
 
     const originalQueueRow = db.queueItems.find((q) => q.id === "q-1");
     expect(originalQueueRow?.status).toBe("redirected");
@@ -1237,11 +1234,11 @@ describe("v2 3-Minute Mic Lease & Whiteboard Cleanup", () => {
           cookie: makeCookieHeader(userAlice),
           "content-type": "application/json",
         },
-        body: JSON.stringify({ title: "Proof Lab", slug: "proof-lab", mode: "proof" }),
+        body: JSON.stringify({ title: "OR3 Listening Room", slug: "or3-room", mode: "lyric" }),
       })
     );
     expect(res.status).toBe(201);
-    const createdRoom = db.rooms.find((r) => r.slug === "proof-lab");
+    const createdRoom = db.rooms.find((r) => r.slug === "or3-room");
     expect(createdRoom?.active_driver_id).toBe(userAlice.id);
     expect(createdRoom?.active_driver_expires_at).toBeTruthy();
     expect(Date.parse(createdRoom!.active_driver_expires_at!)).toBeGreaterThanOrEqual(
@@ -1249,10 +1246,58 @@ describe("v2 3-Minute Mic Lease & Whiteboard Cleanup", () => {
     );
   });
 
-  it("buildWhiteboardUpdate removes lyricMotifs, strips LaTeX walls, and enforces concise limits", () => {
+  it("PATCH /api/rooms/[slug]/mode accepts 'lyric' (200) and rejects 'proof' (400)", async () => {
+    const db = createMicSupabaseMock({
+      id: "room-1",
+      slug: "main-stage",
+      title: "Main Stage",
+      mode: "lyric",
+      active_driver_id: null,
+      active_driver_expires_at: null,
+    });
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    vi.spyOn(adminModule, "broadcastRoomEvent").mockResolvedValue(undefined);
+
+    const { PATCH: switchMode } = await import("@/app/api/rooms/[slug]/mode/route");
+    const ctx = { params: Promise.resolve({ slug: "main-stage" }) };
+
+    const rejectRes = await switchMode(
+      new Request("http://localhost:3000/api/rooms/main-stage/mode", {
+        method: "PATCH",
+        headers: {
+          cookie: makeCookieHeader(userAlice),
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ mode: "proof" }),
+      }),
+      ctx
+    );
+    expect(rejectRes.status).toBe(400);
+    const rejectBody = (await rejectRes.json()) as { error: string };
+    expect(rejectBody.error.toLowerCase()).toContain("music-only");
+
+    const okRes = await switchMode(
+      new Request("http://localhost:3000/api/rooms/main-stage/mode", {
+        method: "PATCH",
+        headers: {
+          cookie: makeCookieHeader(userAlice),
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ mode: "lyric" }),
+      }),
+      ctx
+    );
+    expect(okRes.status).toBe(200);
+    const okBody = (await okRes.json()) as { ok: boolean; mode: string };
+    expect(okBody).toEqual({ ok: true, mode: "lyric" });
+  });
+
+  it("buildWhiteboardUpdate keeps invariants empty, removes lyricMotifs, and enforces concise limits", () => {
     const citations = Array.from({ length: 8 }, (_, idx) => ({
       id: `cit-${idx}`,
-      domain: "cp_math" as const,
+      domain: "olivia_lyric" as const,
       title: `Reference ${idx}`,
       topic: `Topic ${idx}`,
       sourceUrl: null,
@@ -1262,7 +1307,7 @@ describe("v2 3-Minute Mic Lease & Whiteboard Cleanup", () => {
     const lyricNext = buildWhiteboardUpdate({
       current: {
         topic: "Old Topic",
-        invariants: [],
+        invariants: ["old proof invariant"],
         lyricMotifs: ["legacy motif"],
         rollingSummary: "Old summary",
         citations: [],
@@ -1275,39 +1320,12 @@ describe("v2 3-Minute Mic Lease & Whiteboard Cleanup", () => {
       citations,
     });
 
+    expect(lyricNext.invariants).toEqual([]);
     expect(lyricNext.lyricMotifs).toEqual([]);
     expect(lyricNext.topic.length).toBeLessThanOrEqual(64);
     expect(lyricNext.rollingSummary.length).toBeLessThanOrEqual(160);
     expect(lyricNext.rollingSummary).not.toContain("\n");
     expect(lyricNext.citations).toHaveLength(6);
-
-    const proofNext = buildWhiteboardUpdate({
-      current: lyricNext,
-      mode: "proof",
-      prompt: "Prove the sum of first n integers using mathematical induction cleanly",
-      answer: [
-        "Base case holds for n = 1.",
-        "\\[",
-        "\\sum_{i=1}^{k+1} i = \\frac{(k+1)(k+2)}{2}",
-        "\\]",
-        "$$S(k+1) = S(k) + (k+1)$$",
-        "- Induction invariant: the closed form holds for every positive integer k.",
-      ].join("\n"),
-      citations: [],
-    });
-
-    expect(proofNext.lyricMotifs).toEqual([]);
-    expect(proofNext.topic.length).toBeLessThanOrEqual(64);
-    expect(proofNext.rollingSummary.length).toBeLessThanOrEqual(160);
-    expect(proofNext.rollingSummary).not.toContain("\n");
-    expect(proofNext.rollingSummary).not.toContain("\\[");
-    expect(proofNext.rollingSummary).not.toContain("$$");
-    for (const inv of proofNext.invariants) {
-      expect(inv).not.toContain("\\[");
-      expect(inv).not.toContain("$$");
-      expect(inv).not.toContain("\\sum");
-    }
-    expect(proofNext.citations).toHaveLength(6);
   });
 });
 
@@ -1630,6 +1648,48 @@ describe("v3 1200-Char Prompt Limit & Guardrail Wiring", () => {
     });
     expect(longResult).toEqual({ ok: true, action: "ask_invalid_length" });
     expect(db.queueItems).toHaveLength(0);
+  });
+
+  it("sends music-only Telegram /help and /mode proof retirement notice", async () => {
+    const db = createGuardrailTestDb("lyric");
+    vi.spyOn(adminModule, "getSupabaseAdmin").mockReturnValue(
+      db.client as unknown as ReturnType<typeof adminModule.getSupabaseAdmin>
+    );
+    process.env.TELEGRAM_BOT_TOKEN = "test-telegram-bot-token";
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const helpRes = await handleTelegramUpdate({
+      update_id: 903,
+      message: {
+        message_id: 57,
+        chat: { id: 888002, type: "private" },
+        from: { id: 777001, username: "alice_dev" },
+        text: "/help",
+      },
+    });
+    expect(helpRes).toEqual({ ok: true, action: "help" });
+    const helpBody = JSON.parse(String((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body)) as {
+      text: string;
+    };
+    expect(helpBody.text).toContain("Olivia Rodrigo & Music");
+    expect(helpBody.text).not.toContain("Proof Mode");
+
+    const modeProofRes = await handleTelegramUpdate({
+      update_id: 904,
+      message: {
+        message_id: 58,
+        chat: { id: 888002, type: "private" },
+        from: { id: 777001, username: "alice_dev" },
+        text: "/mode proof",
+      },
+    });
+    expect(modeProofRes).toEqual({ ok: true, action: "mode_invalid" });
+    const modeProofBody = JSON.parse(
+      String((fetchMock.mock.calls[1] as unknown as [string, RequestInit])[1].body)
+    ) as { text: string };
+    expect(modeProofBody.text.toLowerCase()).toContain("music studio");
+    expect(modeProofBody.text.toLowerCase()).toContain("retired");
   });
 });
 

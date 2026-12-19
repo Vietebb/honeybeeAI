@@ -59,7 +59,7 @@ export async function GET() {
       id: r.id,
       slug: r.slug,
       title: r.title,
-      mode: r.mode,
+      mode: "lyric",
       activeDriverHandle:
         hasActiveDriver && r.active_driver_id ? (handleMap.get(r.active_driver_id) ?? null) : null,
       isLive: Boolean(r.active_run_id),
@@ -148,7 +148,7 @@ export async function POST(request: Request) {
     id: room.id,
     slug: room.slug,
     title: room.title,
-    mode: room.mode,
+    mode: "lyric",
     activeDriverHandle: auth.user.handle,
     isLive: false,
     createdAt: room.created_at,

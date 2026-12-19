@@ -3,187 +3,22 @@
 import type { ComponentPropsWithoutRef } from "react";
 import { ExternalLink } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import remarkMath from "remark-math";
 import { cn } from "@/lib/utils";
 import type { HoneybeeMode } from "./types";
 
 interface MathMarkdownProps {
   content: string;
-  mode: HoneybeeMode;
+  mode?: HoneybeeMode;
   variant?: "answer" | "thinking";
   className?: string;
 }
 
-function countPrecedingBackslashes(text: string, index: number): number {
-  let count = 0;
-  let cursor = index - 1;
-  while (cursor >= 0 && text[cursor] === "\\") {
-    count += 1;
-    cursor -= 1;
-  }
-  return count;
-}
-
-function findClosingDelimiter(
-  text: string,
-  fromIndex: number,
-  closingChar: ")" | "]"
-): number {
-  let i = fromIndex;
-  while (i < text.length) {
-    if (text[i] === "\\" && text[i + 1] === closingChar) {
-      if (countPrecedingBackslashes(text, i) % 2 === 0) {
-        return i;
-      }
-    }
-    i += 1;
-  }
-  return -1;
-}
-
-/**
- * Converts LaTeX \( ... \) and \[ ... \] delimiters into remark-math compatible
- * $...$ and $$...$$ outside inline backticks and fenced code blocks.
- * Strips leading/trailing whitespace inside $...$ so remark-math parses inline math cleanly.
- */
-export function normalizeLatexDelimiters(text: string): string {
-  if (!text) return "";
-
-  let out = "";
-  let i = 0;
-
-  while (i < text.length) {
-    const atLineStart = i === 0 || text[i - 1] === "\n";
-
-    // Preserve fenced code blocks (``` or ~~~) verbatim
-    if (atLineStart) {
-      const slice = text.slice(i);
-      const fenceMatch = /^[ \t]{0,3}(`{3,}|~{3,})/.exec(slice);
-      if (fenceMatch) {
-        const fence = fenceMatch[1];
-        const fenceChar = fence[0];
-        const fenceLen = fence.length;
-        const firstNewline = text.indexOf("\n", i);
-        if (firstNewline === -1) {
-          out += text.slice(i);
-          break;
-        }
-        const closeRegex = new RegExp(
-          `\\n[ \\t]{0,3}${fenceChar}{${fenceLen},}[ \\t]*(?=\\n|$)`
-        );
-        const rest = text.slice(firstNewline);
-        const closeMatch = closeRegex.exec(rest);
-        if (closeMatch) {
-          const endIdx = firstNewline + closeMatch.index + closeMatch[0].length;
-          out += text.slice(i, endIdx);
-          i = endIdx;
-        } else {
-          out += text.slice(i);
-          break;
-        }
-        continue;
-      }
-    }
-
-    // Preserve inline code spans (`...`) verbatim
-    if (text[i] === "`") {
-      let tickCount = 0;
-      while (text[i + tickCount] === "`") {
-        tickCount += 1;
-      }
-      const marker = "`".repeat(tickCount);
-      let searchFrom = i + tickCount;
-      let closeIdx = -1;
-
-      while (searchFrom < text.length) {
-        const candidate = text.indexOf(marker, searchFrom);
-        if (candidate === -1) break;
-        const beforeOk = candidate === 0 || text[candidate - 1] !== "`";
-        const afterOk =
-          candidate + tickCount >= text.length ||
-          text[candidate + tickCount] !== "`";
-        if (beforeOk && afterOk) {
-          closeIdx = candidate;
-          break;
-        }
-        searchFrom = candidate + 1;
-      }
-
-      if (closeIdx !== -1) {
-        const endIdx = closeIdx + tickCount;
-        out += text.slice(i, endIdx);
-        i = endIdx;
-      } else {
-        out += marker;
-        i += tickCount;
-      }
-      continue;
-    }
-
-    // Convert display math \[ ... \] -> \n$$\n...\n$$\n
-    if (
-      text[i] === "\\" &&
-      text[i + 1] === "[" &&
-      countPrecedingBackslashes(text, i) % 2 === 0
-    ) {
-      const closeIdx = findClosingDelimiter(text, i + 2, "]");
-      if (closeIdx !== -1) {
-        const inner = text.slice(i + 2, closeIdx).trim();
-        out += inner ? `\n$$\n${inner}\n$$\n` : "";
-        i = closeIdx + 2;
-        continue;
-      }
-    }
-
-    // Convert inline math \( ... \) -> $...$ (trimmed inside $!)
-    if (
-      text[i] === "\\" &&
-      text[i + 1] === "(" &&
-      countPrecedingBackslashes(text, i) % 2 === 0
-    ) {
-      const closeIdx = findClosingDelimiter(text, i + 2, ")");
-      if (closeIdx !== -1) {
-        const inner = text
-          .slice(i + 2, closeIdx)
-          .trim()
-          .replace(/\s*\n\s*/g, " ");
-        out += inner ? `$${inner}$` : "";
-        i = closeIdx + 2;
-        continue;
-      }
-    }
-
-    out += text[i];
-    i += 1;
-  }
-
-  return out;
-}
-
-/**
- * Strips closed and unclosed fenced code blocks (``` / ~~~) in Proof Mode
- * while preserving inline Big-O backticks such as `O(n)`.
- */
-export function stripProofCodeBlocks(text: string): string {
-  if (!text) return "";
-  return text
-    .replace(/```[\s\S]*?(?:```|$)/g, "")
-    .replace(/~~~[\s\S]*?(?:~~~|$)/g, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
 export function MathMarkdown({
   content,
-  mode,
   variant = "answer",
   className,
 }: MathMarkdownProps) {
-  const cleaned = mode === "proof" ? stripProofCodeBlocks(content) : content;
-  const normalized = normalizeLatexDelimiters(cleaned);
-
-  if (!normalized.trim()) {
+  if (!content.trim()) {
     return null;
   }
 
@@ -196,12 +31,7 @@ export function MathMarkdown({
           href={href}
           target="_blank"
           rel="noopener noreferrer"
-          className={cn(
-            "inline-flex items-center gap-1 underline underline-offset-4 transition-colors",
-            mode === "proof"
-              ? "decoration-proof/70 text-proof hover:text-ink-primary"
-              : "decoration-lyric/70 text-lyric hover:text-ink-primary"
-          )}
+          className="inline-flex items-center gap-1 text-lyric underline decoration-lyric/70 underline-offset-4 transition-colors hover:text-ink-primary"
           {...props}
         >
           <span>{children}</span>
@@ -212,12 +42,7 @@ export function MathMarkdown({
     blockquote({ children, ...props }: ComponentPropsWithoutRef<"blockquote">) {
       return (
         <blockquote
-          className={cn(
-            "my-2.5 border-l-2 py-1 pl-4",
-            mode === "proof"
-              ? "border-proof bg-proof/5 text-ink-primary"
-              : "border-lyric bg-lyric/5 font-serif italic text-ink-primary"
-          )}
+          className="my-2.5 border-l-2 border-lyric bg-lyric/5 py-1 pl-4 font-serif italic text-ink-primary"
           {...props}
         >
           {children}
@@ -371,13 +196,7 @@ export function MathMarkdown({
         className
       )}
     >
-      <ReactMarkdown
-        remarkPlugins={[remarkMath]}
-        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: false }]]}
-        components={components}
-      >
-        {normalized}
-      </ReactMarkdown>
+      <ReactMarkdown components={components}>{content}</ReactMarkdown>
     </div>
   );
 }

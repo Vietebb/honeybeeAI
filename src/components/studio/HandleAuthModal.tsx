@@ -149,7 +149,7 @@ export function HandleAuthModal({
                 type="text"
                 value={handleInput}
                 onChange={(e) => setHandleInput(e.target.value)}
-                placeholder="olivia_math"
+                placeholder="olivia_fan"
                 autoComplete="username"
                 className="min-h-[44px] w-full rounded-md border border-hairline bg-elevated pl-7 pr-3 font-mono text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
               />

@@ -19,4 +19,5 @@ ml/evals/results/v5-*.json
 *.pdf
 ml/dataset/gorbachev_extracted.jsonl
 ml/evals/results/v6-*.json
+ml/evals/results/v7-*.json
 .serena/

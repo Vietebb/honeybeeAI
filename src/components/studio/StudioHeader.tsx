@@ -23,10 +23,10 @@ interface StudioHeaderProps {
   presenceCount: number;
   wakingMessage: string | null;
   telegramBotUsername?: string | null;
-  isModePending: boolean;
+  isModePending?: boolean;
   activeTrack?: MusicTrackResult | null;
   isTrackPlaying?: boolean;
-  onSwitchMode: (mode: HoneybeeMode) => void;
+  onSwitchMode?: (mode: HoneybeeMode) => void;
   onOpenAuth: () => void;
   onOpenCreateRoom: () => void;
   onOpenMusicDrawer?: () => void;
@@ -38,10 +38,8 @@ export function StudioHeader({
   presenceCount,
   wakingMessage,
   telegramBotUsername,
-  isModePending,
   activeTrack,
   isTrackPlaying = false,
-  onSwitchMode,
   onOpenAuth,
   onOpenCreateRoom,
   onOpenMusicDrawer,
@@ -50,7 +48,6 @@ export function StudioHeader({
   const [menuOpen, setMenuOpen] = useState(false);
   const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const currentMode: HoneybeeMode = room?.mode ?? "lyric";
   const isLive = Boolean(room?.activeRunId);
   const cleanBot = telegramBotUsername?.trim().replace(/^@+/, "") || "";
 
@@ -174,8 +171,8 @@ export function StudioHeader({
                 >
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-proof" />
-                      <span className="text-proof">Copied Invite Link</span>
+                      <Check className="h-3.5 w-3.5 text-lyric" />
+                      <span className="text-lyric">Copied Invite Link</span>
                     </>
                   ) : (
                     <>
@@ -266,42 +263,6 @@ export function StudioHeader({
           >
             <Users className="h-3.5 w-3.5 text-ink-muted" />
             <span>{presenceCount} watching</span>
-          </div>
-
-          {/* Mode Switch */}
-          <div
-            role="group"
-            aria-label="Studio Mode"
-            className="inline-flex rounded-md border border-hairline bg-canvas p-0.5"
-          >
-            <button
-              type="button"
-              disabled={isModePending || !room}
-              aria-pressed={currentMode === "lyric"}
-              onClick={() => onSwitchMode("lyric")}
-              className={cn(
-                "min-h-[44px] rounded-[5px] px-3 text-xs font-semibold transition-colors duration-150 disabled:opacity-60",
-                currentMode === "lyric"
-                  ? "bg-lyric text-canvas"
-                  : "text-ink-secondary hover:text-ink-primary"
-              )}
-            >
-              Lyric Mode
-            </button>
-            <button
-              type="button"
-              disabled={isModePending || !room}
-              aria-pressed={currentMode === "proof"}
-              onClick={() => onSwitchMode("proof")}
-              className={cn(
-                "min-h-[44px] rounded-[5px] px-3 text-xs font-semibold transition-colors duration-150 disabled:opacity-60",
-                currentMode === "proof"
-                  ? "bg-proof text-canvas"
-                  : "text-ink-secondary hover:text-ink-primary"
-              )}
-            >
-              Proof Mode
-            </button>
           </div>
 
           {/* Free Apple Music 30s Preview Library */}

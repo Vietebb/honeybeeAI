@@ -10,7 +10,7 @@ import { StudioMicTopicCard } from "./WhiteboardRail";
 interface QueuePanelProps {
   room: RoomDetail | null;
   viewer: SessionUser | null;
-  roomMode: HoneybeeMode;
+  roomMode?: HoneybeeMode;
   queue: QueueItemDTO[];
   isRunning: boolean;
   isHandoffPending: boolean;
@@ -30,7 +30,6 @@ interface QueuePanelProps {
 export function QueuePanel({
   room,
   viewer,
-  roomMode,
   queue,
   isRunning,
   isHandoffPending,
@@ -88,12 +87,7 @@ export function QueuePanel({
             type="button"
             onClick={() => void onRunNext(queuedItems[0]?.id)}
             disabled={isRunning || isRunPending}
-            className={cn(
-              "inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3 text-xs font-semibold text-canvas transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45",
-              roomMode === "proof"
-                ? "bg-proof hover:bg-proof/90"
-                : "bg-lyric hover:bg-lyric/90"
-            )}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-md bg-lyric px-3 text-xs font-semibold text-canvas transition-colors duration-150 hover:bg-lyric/90 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>{isRunning || isRunPending ? "On Air" : "Run Next"}</span>
@@ -143,16 +137,6 @@ export function QueuePanel({
                     <span className="font-mono text-[11px] font-medium text-ink-primary">
                       @{item.authorHandle}
                     </span>
-                    <span
-                      className={cn(
-                        "rounded px-1.5 py-0.5 font-mono text-[10px] uppercase",
-                        item.mode === "proof"
-                          ? "bg-proof/15 text-proof"
-                          : "bg-lyric/15 text-lyric"
-                      )}
-                    >
-                      {item.mode}
-                    </span>
                     <span className="rounded border border-hairline px-1.5 py-0.5 font-mono text-[10px] uppercase text-ink-secondary">
                       {item.source}
                     </span>
@@ -186,7 +170,7 @@ export function QueuePanel({
             type="text"
             value={queueDraft}
             onChange={(e) => onChangeQueueDraft(e.target.value)}
-            placeholder="Add to queue next..."
+            placeholder="Ask about a song, lyric, album, or write a verse..."
             maxLength={1260}
             className="min-h-[44px] min-w-0 flex-1 rounded-md border border-hairline bg-elevated px-3 text-xs text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none focus-visible:ring-2 focus-visible:ring-lyric"
           />
@@ -194,12 +178,7 @@ export function QueuePanel({
             type="submit"
             disabled={isQueuePending || trimmedLength === 0 || isOverLimit}
             aria-label="Add to queue"
-            className={cn(
-              "inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-md border px-3 text-xs font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50",
-              roomMode === "proof"
-                ? "border-proof/40 bg-proof/15 text-proof hover:bg-proof/25"
-                : "border-lyric/40 bg-lyric/15 text-lyric hover:bg-lyric/25"
-            )}
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1 rounded-md border border-lyric/40 bg-lyric/15 px-3 text-xs font-semibold text-lyric transition-colors duration-150 hover:bg-lyric/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lyric disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>{isQueuePending ? "..." : "Queue"}</span>

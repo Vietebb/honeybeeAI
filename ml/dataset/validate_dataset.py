@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Strict dataset validator for honeybeeAI QLoRA training corpus.
+Strict dataset validator for honeybeeAI v7 (Pure Olivia Rodrigo & Music) QLoRA corpus.
 Verifies JSONL integrity, ChatML schema, paired <think>...</think> reasoning traces,
-Proof Mode zero-code-block invariant, and balanced category coverage.
+zero empty rows, and pure music/lyric mode.
 """
 
 from __future__ import annotations
@@ -13,30 +13,18 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-DATASET_PATH = Path(__file__).resolve().parent / "honeybee_train.jsonl"
+DATASET_PATH = Path(__file__).resolve().parent / "honeybee_local_train.jsonl"
 
-VALID_MODES = {"lyric", "proof"}
-VALID_CATEGORIES = {"lyric", "proof", "beginner_youtube", "crossover", "redirect"}
+VALID_MODES = {"lyric"}
+VALID_CATEGORIES = {"lyric", "redirect"}
 VALID_ROLES = {"system", "user", "assistant"}
 
-MIN_TOTAL_EXAMPLES = 75
-RECOMMENDED_TOTAL_EXAMPLES = 80
-MIN_CATEGORY_COUNTS = {
-    "lyric": 20,
-    "proof": 22,
-    "beginner_youtube": 8,
-    "crossover": 6,
-    "redirect": 6,
-}
-
-FENCED_CODE_RE = re.compile(r"```|~~~")
+MIN_TOTAL_EXAMPLES = 20
 THINK_BLOCK_RE = re.compile(r"^\s*<think>([\s\S]*?)</think>([\s\S]*)$")
 
 
 def validate_assistant_message(
     content: str,
-    mode: str,
-    category: str,
     line_no: int,
     msg_idx: int,
 ) -> list[str]:
@@ -66,12 +54,6 @@ def validate_assistant_message(
         errors.append(
             f"Line {line_no} message[{msg_idx}]: final answer too short ({len(answer)} chars; minimum 40)."
         )
-
-    if mode == "proof" or category in {"proof", "beginner_youtube"}:
-        if FENCED_CODE_RE.search(content):
-            errors.append(
-                f"Line {line_no} message[{msg_idx}]: Proof Mode / beginner_youtube example MUST NOT contain fenced code blocks (``` or ~~~)."
-            )
 
     return errors
 
@@ -126,7 +108,7 @@ def validate_dataset(path: Path = DATASET_PATH) -> tuple[bool, list[str], dict]:
 
         if mode not in VALID_MODES:
             errors.append(
-                f"Line {line_no}: invalid mode '{mode}'. Expected one of {sorted(VALID_MODES)}."
+                f"Line {line_no}: invalid mode '{mode}'. Pure music dataset requires mode='lyric'."
             )
         else:
             mode_counts[mode] += 1
@@ -173,8 +155,6 @@ def validate_dataset(path: Path = DATASET_PATH) -> tuple[bool, list[str], dict]:
                 errors.extend(
                     validate_assistant_message(
                         content=content,
-                        mode=str(mode),
-                        category=str(category),
                         line_no=line_no,
                         msg_idx=idx,
                     )
@@ -188,15 +168,8 @@ def validate_dataset(path: Path = DATASET_PATH) -> tuple[bool, list[str], dict]:
             f"Dataset has only {total_examples} examples; minimum required is {MIN_TOTAL_EXAMPLES}."
         )
 
-    for cat, min_count in MIN_CATEGORY_COUNTS.items():
-        if category_counts[cat] < min_count:
-            errors.append(
-                f"Category '{cat}' has {category_counts[cat]} examples; minimum required is {min_count}."
-            )
-
     summary = {
         "total_examples": total_examples,
-        "recommended_target": RECOMMENDED_TOTAL_EXAMPLES,
         "multi_turn_examples": multi_turn_count,
         "categories": dict(category_counts),
         "modes": dict(mode_counts),
@@ -208,7 +181,7 @@ def main() -> int:
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else DATASET_PATH
     ok, errors, summary = validate_dataset(target)
 
-    print("=== honeybeeAI Dataset Validation ===")
+    print("=== honeybeeAI v7 Pure Music Dataset Validation ===")
     print(f"File: {target}")
     print(json.dumps(summary, indent=2))
 
@@ -218,7 +191,7 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("\nPASSED: All schema, <think> pairing, balance, and Proof Mode zero-code checks succeeded.")
+    print("\nPASSED: All schema, <think> pairing, zero-empty, and pure music checks succeeded.")
     return 0
 
 
