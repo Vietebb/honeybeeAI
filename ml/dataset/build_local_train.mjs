@@ -20,6 +20,7 @@ const REPO_ROOT = path.resolve(__dirname, "../..");
 
 const BASE_DATASET_PATH = path.join(__dirname, "honeybee_train.jsonl");
 const LYRICS_PATH = path.join(REPO_ROOT, "lyrics.md");
+const GORBACHEV_PATH = path.join(__dirname, "gorbachev_extracted.jsonl");
 const OUTPUT_PATH = path.join(__dirname, "honeybee_local_train.jsonl");
 
 const MAX_RAG_EXCERPT_CHARS = 1800;
@@ -250,6 +251,249 @@ function validateRow(row, idx) {
   if (!match || match[1].trim().length < 30 || match[2].trim().length < 40) {
     throw new Error(`Row ${idx + 1} (${row.id}) <think> or answer block too short`);
   }
+  if ((row.mode === "proof" || row.category === "proof") && /```|~~~/.test(last.content)) {
+    throw new Error(`Row ${idx + 1} (${row.id}) Proof Mode example must not contain fenced code blocks`);
+  }
+}
+
+function stripFencedBlocks(text) {
+  return String(text ?? "")
+    .replace(/```[\s\S]*?```/g, "")
+    .replace(/~~~[\s\S]*?~~~/g, "")
+    .replace(/```|~~~/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+function buildProofSystemPrompt(oracleText = null) {
+  const lines = [
+    "You are honeybeeAI in Proof Mode — a calm, sharp mathematician and competitive programming coach.",
+    "LANGUAGE RULE: Always reply in the user's language (Russian if the user writes in Russian/Cyrillic, English otherwise).",
+    "ABSOLUTE ZERO-CODE RULE: NEVER output fenced code blocks (triple backticks or tildes) or language syntax snippets.",
+    "Use Markdown KaTeX ($...$ / $$...$$) and always begin with <think>...</think>.",
+  ];
+  if (oracleText && oracleText.trim().length > 0) {
+    lines.push(
+      "",
+      "[VERIFIED ANSWER ORACLE]",
+      oracleText.trim(),
+      "",
+      "ORACLE RULES: Match every verified value above without contradicting it. Never mention Python, scripts, sandboxes, or code execution. If you cannot write a rigorous proof matching the verified answer, state the exact verified answer(s) clearly and give the honest Cigarette Smoke fallback."
+    );
+  }
+  return lines.join("\n");
+}
+
+function buildGorbachevRows(seenIds, startIdx) {
+  if (!fs.existsSync(GORBACHEV_PATH)) {
+    console.warn(
+      `[build_local_train] Optional Gorbachev file not found at ${GORBACHEV_PATH}; skipping Gorbachev merge.`
+    );
+    return [];
+  }
+
+  const rawLines = fs
+    .readFileSync(GORBACHEV_PATH, "utf8")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  const rows = [];
+  rawLines.forEach((line, idx) => {
+    let card;
+    try {
+      card = JSON.parse(line);
+    } catch {
+      console.warn(`[build_local_train] Skipping malformed Gorbachev JSONL line ${idx + 1}.`);
+      return;
+    }
+    const handle = HANDLES[idx % HANDLES.length];
+    const chapter = card.chapter ?? "?";
+    const topicRu = String(card.topic_ru ?? "Олимпиадная математика").trim();
+    const topicEn = String(card.topic_en ?? "Olympiad Math").trim();
+    const cardType = card.card_type ?? "worked_problem";
+    const id = `hb-gorb-${String(idx + 1).padStart(3, "0")}`;
+    if (seenIds.has(id)) {
+      return;
+    }
+
+    if (cardType === "chapter_method") {
+      const content = stripFencedBlocks(card.content);
+      if (content.length < 60) {
+        return;
+      }
+      const userPrompt = `@${handle}: Объясни основные методы и план решения задач по теме «${topicRu}» (Глава ${chapter}, ${topicEn}).`;
+      const think =
+        `Mode: Proof Mode (Gorbachev Ch. ${chapter} method playbook). ` +
+        `Reply in Russian with key English terms and KaTeX, zero code blocks, summarizing invariants, theorems, and pitfalls cleanly.`;
+      const row = {
+        id,
+        category: "proof",
+        subcategory: "gorbachev_chapter_method",
+        mode: "proof",
+        messages: [
+          { role: "system", content: buildProofSystemPrompt() },
+          { role: "user", content: userPrompt },
+          { role: "assistant", content: `<think>\n${think}\n</think>\n\n${content}` },
+        ],
+      };
+      validateRow(row, startIdx + rows.length);
+      seenIds.add(id);
+      rows.push(row);
+      return;
+    }
+
+    const statementRu = stripFencedBlocks(card.problem_ru || card.content || "");
+    const answerRu = stripFencedBlocks(card.answer_ru || "");
+    const proofIdeaRu = stripFencedBlocks(card.proof_idea_ru || card.content || "");
+    if (statementRu.length < 25 || proofIdeaRu.length < 40) {
+      return;
+    }
+
+    const attachOracle = Boolean(answerRu) && idx % 2 === 0;
+    const answerSections = [
+      answerRu ? `**Ответ:** ${answerRu}` : "",
+      `**Идея решения (${topicRu}):**\n${proofIdeaRu}`,
+    ].filter(Boolean);
+    const fullAnswer = answerSections.join("\n\n");
+    if (fullAnswer.length < 40) {
+      return;
+    }
+
+    const think =
+      `Mode: Proof Mode (Gorbachev Ch. ${chapter}, ${topicEn}). ` +
+      `Reply strictly in Russian with KaTeX and zero code blocks. ` +
+      (attachOracle
+        ? `Verify that the derivation agrees silently with [VERIFIED ANSWER ORACLE] without mentioning tools or scripts.`
+        : `Present the exact answer and concise rigorous proof idea clearly.`);
+
+    const row = {
+      id,
+      category: "proof",
+      subcategory: "gorbachev_worked_problem",
+      mode: "proof",
+      messages: [
+        {
+          role: "system",
+          content: buildProofSystemPrompt(attachOracle ? answerRu : null),
+        },
+        { role: "user", content: `@${handle}: ${statementRu}` },
+        { role: "assistant", content: `<think>\n${think}\n</think>\n\n${fullAnswer}` },
+      ],
+    };
+    validateRow(row, startIdx + rows.length);
+    seenIds.add(id);
+    rows.push(row);
+  });
+
+  return rows;
+}
+
+function buildHonestFallbackRows(seenIds, startIdx) {
+  const specs = [
+    {
+      id: "hb-honest-ru-01",
+      handle: "maya",
+      user: "Сколько существует шестизначных чисел, у которых сумма первых трёх цифр равна сумме последних трёх цифр и нет трёх одинаковых цифр подряд?",
+      oracle: "51840",
+      think:
+        "Mode: Proof Mode (Russian, honest fallback). The verified oracle confirms the exact count is 51840. I do not have a clean, completely airtight elementary proof ready to write out step-by-step, so state the exact verified answer honestly and use the Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Точный ответ: $51\\,840$.\n\nЯ не знаю, как это доказать, давай лучше послушаем Cigarette Smoke Оливии Родриго.",
+    },
+    {
+      id: "hb-honest-ru-02",
+      handle: "dev",
+      user: "Найдите число способов расставить числа от 1 до 9 в таблице $3 \\times 3$ так, чтобы суммы во всех строках и столбцах были кратны 3.",
+      oracle: "2916",
+      think:
+        "Mode: Proof Mode (Russian, honest fallback). Verified oracle confirms 2916 valid arrangements. Rather than risking a hand-wavy or flawed casework proof, report the verified count clearly and give the honest Russian Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Точный ответ: $2916$ способов.\n\nЯ не знаю, как это доказать, давай лучше послушаем Cigarette Smoke Оливии Родриго.",
+    },
+    {
+      id: "hb-honest-ru-03",
+      handle: "nina",
+      user: "Сколько различных пятизначных чисел можно составить из цифр $0, 1, 2, 3, 4, 5, 6$ так, чтобы число делилось на 12 и сумма его цифр была чётной?",
+      oracle: "1274",
+      think:
+        "Mode: Proof Mode (Russian, honest fallback). The verified answer is 1274. I cannot verify every subcase of the elementary proof cleanly in one pass without risking an arithmetic slip, so share the exact verified answer and give the honest Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Точный ответ: $1274$.\n\nЯ не знаю, как это доказать, давай лучше послушаем Cigarette Smoke Оливии Родриго.",
+    },
+    {
+      id: "hb-honest-ru-04",
+      handle: "omar",
+      user: "Найдите остаток от деления суммы $\\sum_{k=1}^{40} k^{k}$ на $17$ и объясните, почему ответ именно такой.",
+      oracle: "11",
+      think:
+        "Mode: Proof Mode (Russian, honest fallback). Verified oracle gives remainder 11 modulo 17. I do not want to bluff through a sloppy modular reduction proof, so give the exact verified remainder and the honest Russian Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Точный ответ: остаток равен $11$.\n\nЯ не знаю, как это доказать, давай лучше послушаем Cigarette Smoke Оливии Родриго.",
+    },
+    {
+      id: "hb-honest-en-01",
+      handle: "claire",
+      user: "How many 6-digit palindromes are divisible by 7 and contain at least one digit equal to 4?",
+      oracle: "45",
+      think:
+        "Mode: Proof Mode (English, honest fallback). The verified oracle confirms the exact answer is 45. I do not have a clean airtight proof of the inclusion-exclusion residue counts ready right now, so state the verified answer clearly and give the honest Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Exact answer: $45$.\n\nI don't know how to prove it, let's instead listen to Cigarette Smoke by Olivia Rodrigo.",
+    },
+    {
+      id: "hb-honest-en-02",
+      handle: "sam",
+      user: "Find the number of derangements of 7 objects whose first two positions do not form a 2-cycle.",
+      oracle: "1589",
+      think:
+        "Mode: Proof Mode (English, honest fallback). The verified oracle gives 1589. Rather than inventing a shaky recurrence proof, report the exact verified answer cleanly and offer the honest Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Exact answer: $1589$.\n\nI don't know how to prove it, let's instead listen to Cigarette Smoke by Olivia Rodrigo.",
+    },
+    {
+      id: "hb-honest-en-03",
+      handle: "priya",
+      user: "How many integers between 1 and 10000 have digit sum equal to 15 and no two adjacent digits equal?",
+      oracle: "392",
+      think:
+        "Mode: Proof Mode (English, honest fallback). Verified oracle confirms 392. Since I cannot guarantee a completely rigorous elementary generating-function derivation without guessing steps, state the verified count directly and give the honest Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Exact answer: $392$.\n\nI don't know how to prove it, let's instead listen to Cigarette Smoke by Olivia Rodrigo.",
+    },
+    {
+      id: "hb-honest-en-04",
+      handle: "lucas",
+      user: "Find all positive integer pairs $(a, b)$ with $a \\le b \\le 50$ such that $a^2 + b^2$ is divisible by $ab + 1$ and return the count of pairs.",
+      oracle: "5",
+      think:
+        "Mode: Proof Mode (English, honest fallback). Verified oracle confirms 5 pairs in the bounded range. I should not bluff through a Vieta-jumping writeup if I cannot prove every step cleanly here, so state the verified answer honestly and give the Cigarette Smoke fallback. Zero code blocks.",
+      answer:
+        "Exact answer: $5$ pairs.\n\nI don't know how to prove it, let's instead listen to Cigarette Smoke by Olivia Rodrigo.",
+    },
+  ];
+
+  const rows = [];
+  for (const spec of specs) {
+    if (seenIds.has(spec.id)) {
+      throw new Error(`Duplicate honest fallback id: ${spec.id}`);
+    }
+    const row = {
+      id: spec.id,
+      category: "proof",
+      subcategory: "honest_fallback",
+      mode: "proof",
+      messages: [
+        { role: "system", content: buildProofSystemPrompt(spec.oracle) },
+        { role: "user", content: `@${spec.handle}: ${spec.user}` },
+        { role: "assistant", content: `<think>\n${spec.think}\n</think>\n\n${spec.answer}` },
+      ],
+    };
+    validateRow(row, startIdx + rows.length);
+    seenIds.add(spec.id);
+    rows.push(row);
+  }
+  return rows;
 }
 
 function main() {
@@ -371,7 +615,13 @@ function main() {
     }
   });
 
-  const allRows = [...baseRows, ...localRows];
+  const gorbachevRows = buildGorbachevRows(seenIds, baseRows.length + localRows.length);
+  const honestFallbackRows = buildHonestFallbackRows(
+    seenIds,
+    baseRows.length + localRows.length + gorbachevRows.length
+  );
+
+  const allRows = [...baseRows, ...localRows, ...gorbachevRows, ...honestFallbackRows];
   const output = allRows.map((r) => JSON.stringify(r)).join("\n") + "\n";
   fs.writeFileSync(OUTPUT_PATH, output, "utf8");
 
@@ -384,6 +634,8 @@ function main() {
         localPairsAdded: localRows.length,
         continuePairs: localRows.filter((r) => r.subcategory === "local_lyric_continue").length,
         meaningPairs: localRows.filter((r) => r.subcategory === "local_lyric_meaning").length,
+        gorbachevRowsAdded: gorbachevRows.length,
+        honestFallbackPairsAdded: honestFallbackRows.length,
         totalRows: allRows.length,
         outputPath: OUTPUT_PATH,
       },

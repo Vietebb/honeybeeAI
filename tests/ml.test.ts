@@ -59,6 +59,12 @@ import {
   UNSAFE_USER_MESSAGE,
 } from "@/lib/ai/guardrail";
 import {
+  extractPythonCode,
+  isMathOlympiadPrompt,
+  needsPythonVerification,
+  runHiddenMathVerification,
+} from "@/lib/ai/math-solver";
+import {
   buildHoneybeeSystemPrompt,
   buildRedirectUserInstruction,
   buildRoomMessages,
@@ -1812,5 +1818,253 @@ describe("Gemini 384-dim Embeddings & Backfill", () => {
     expect(recovered.length).toBeGreaterThanOrEqual(1);
     expect(recovered[0]?.id).toBe("target-verbatim");
     expect(recovered.map((c) => c.id)).toContain("decoy-a");
+  });
+});
+
+describe("Gorbachev Olympiad Math Engine & Hidden Verifier", () => {
+  const RUSSIAN_COMBINATORICS_PROMPT =
+    "Сколько трёхзначных чисел можно составить из цифр 1, 2, 3, 4, 5 так, чтобы: а) цифры не повторялись; б) цифры могли повторяться; в) число было чётным?";
+
+  it("classifies Russian/English math prompts accurately without hijacking Olivia Rodrigo music queries", () => {
+    expect(isMathOlympiadPrompt(RUSSIAN_COMBINATORICS_PROMPT)).toBe(true);
+    expect(
+      isMathOlympiadPrompt("Prove by induction that the sum of the first n odd integers equals n^2.")
+    ).toBe(true);
+    expect(
+      isMathOlympiadPrompt("What does Honeybee on you seem pretty sad for a girl so in love mean?")
+    ).toBe(false);
+    expect(isMathOlympiadPrompt("How many songs are on SOUR?")).toBe(false);
+    expect(
+      isMathOlympiadPrompt("Какая твоя любимая песня Оливии Родриго и о чём альбом GUTS?")
+    ).toBe(false);
+    expect(
+      isMathOlympiadPrompt("Сколько песен в альбоме SOUR у Оливии Родриго?")
+    ).toBe(false);
+  });
+
+  it("detects concrete counting/enumeration problems for silent Python verification", () => {
+    expect(needsPythonVerification(RUSSIAN_COMBINATORICS_PROMPT)).toBe(true);
+    expect(
+      needsPythonVerification("How many 3-digit numbers have strictly increasing digits?")
+    ).toBe(true);
+    expect(needsPythonVerification("What is Olivia's best bridge on GUTS?")).toBe(false);
+    expect(
+      needsPythonVerification("Prove that there are infinitely many prime numbers.")
+    ).toBe(false);
+  });
+
+  it("extracts fenced Python snippets cleanly and rejects invalid/non-python/oversized blocks", () => {
+    expect(
+      extractPythonCode("Here:\n```python\nprint(1 + 2)\n```\nDone.")
+    ).toBe("print(1 + 2)");
+    expect(extractPythonCode("```\nprint('hi')\n```")).toBe("print('hi')");
+    expect(extractPythonCode("```json\n{\"a\": 1}\n```")).toBeNull();
+    expect(extractPythonCode("```python\n   \n```")).toBeNull();
+    expect(extractPythonCode("No code fence here.")).toBeNull();
+    expect(
+      extractPythonCode(`\`\`\`python\n${"x = 1\n".repeat(2000)}\`\`\``)
+    ).toBeNull();
+  });
+
+  it("strips <think> blocks before extracting fenced Python and falls back only when no fence follows", () => {
+    expect(
+      extractPythonCode(
+        "<think>\n```python\nbroken()\n```\n</think>\n```python\nprint(42)\n```"
+      )
+    ).toBe("print(42)");
+    expect(
+      extractPythonCode(
+        "<think>\n```python\nprint(7)\n```\n</think>\nNo fence after think."
+      )
+    ).toBe("print(7)");
+  });
+
+  it("returns verified output with zero code on happy path, self-repairs once on sandbox error, and returns null after 2 failures", async () => {
+    const happyFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content:
+                    "```python\nprint('a) 60\\nb) 125\\nc) 50')\n```",
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            stdout: "a) 60\nb) 125\nc) 50\n",
+            stderr: "",
+            error: null,
+            elapsed_ms: 42,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const happyResult = await runHiddenMathVerification(RUSSIAN_COMBINATORICS_PROMPT, {
+      fetchImpl: happyFetch,
+      baseUrl: "https://honeybee.modal.run/v1",
+      apiKey: "test-key",
+    });
+
+    expect(happyResult).not.toBeNull();
+    expect(happyResult?.verifiedOutput).toBe("a) 60\nb) 125\nc) 50");
+    expect(happyResult?.attempts).toBe(1);
+    expect(happyResult?.verifiedOutput).not.toContain("```");
+    expect(happyResult?.verifiedOutput).not.toContain("print(");
+    expect(String(happyFetch.mock.calls[1]?.[0])).toBe(
+      "https://honeybee.modal.run/v1/math/execute"
+    );
+
+    const repairFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              { message: { content: "```python\nimport os\nprint(1)\n```" } },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: false,
+            stdout: "",
+            stderr: "",
+            error: "Disallowed import module: os",
+            elapsed_ms: 3,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [
+              { message: { content: "```python\nprint('a) 60')\n```" } },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            stdout: "a) 60\n",
+            stderr: "",
+            error: null,
+            elapsed_ms: 19,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const repairResult = await runHiddenMathVerification(RUSSIAN_COMBINATORICS_PROMPT, {
+      fetchImpl: repairFetch,
+      baseUrl: "https://honeybee.modal.run/v1",
+      apiKey: "test-key",
+    });
+
+    expect(repairResult).not.toBeNull();
+    expect(repairResult?.verifiedOutput).toBe("a) 60");
+    expect(repairResult?.attempts).toBe(2);
+    const secondLlmBody = JSON.parse(String(repairFetch.mock.calls[2]?.[1]?.body ?? "{}"));
+    expect(JSON.stringify(secondLlmBody.messages)).toContain("Disallowed import module: os");
+
+    const failFetch = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "```python\n1/0\n```" } }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: false,
+            stdout: "",
+            stderr: "",
+            error: "ZeroDivisionError: division by zero",
+            elapsed_ms: 12,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "```python\n1/0\n```" } }],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: false,
+            stdout: "",
+            stderr: "",
+            error: "ZeroDivisionError: division by zero",
+            elapsed_ms: 11,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const failResult = await runHiddenMathVerification(RUSSIAN_COMBINATORICS_PROMPT, {
+      fetchImpl: failFetch,
+      baseUrl: "https://honeybee.modal.run/v1",
+      apiKey: "test-key",
+    });
+    expect(failResult).toBeNull();
+  });
+
+  it("injects [VERIFIED ANSWER ORACLE], Cigarette Smoke fallback, zero-code rule, and Russian language cue", () => {
+    const promptWithOracle = buildHoneybeeSystemPrompt(
+      "proof",
+      [],
+      EMPTY_WHITEBOARD_STATE,
+      "a) 60\nb) 125\nc) 50"
+    );
+    expect(promptWithOracle).toContain("[VERIFIED ANSWER ORACLE]");
+    expect(promptWithOracle).toContain("a) 60\nb) 125\nc) 50");
+    expect(promptWithOracle).toContain("Cigarette Smoke by Olivia Rodrigo");
+    expect(promptWithOracle).toContain("Cigarette Smoke Оливии Родриго");
+    expect(promptWithOracle).toContain("NEVER show Python or any code blocks");
+    expect(promptWithOracle).toContain("Russian if the user writes in Russian/Cyrillic");
+
+    const promptWithoutOracle = buildHoneybeeSystemPrompt(
+      "proof",
+      [],
+      EMPTY_WHITEBOARD_STATE
+    );
+    expect(promptWithoutOracle).not.toContain("[VERIFIED ANSWER ORACLE]");
+    expect(promptWithoutOracle).toContain("Russian if the user writes in Russian/Cyrillic");
+  });
+
+  it("allows Russian Olympiad combinatorics prompts in local guardrail fallback", () => {
+    const verdict = runLocalDomainFallback({
+      text: RUSSIAN_COMBINATORICS_PROMPT,
+      mode: "lyric",
+      kind: "prompt",
+    });
+    expect(verdict.allowed).toBe(true);
+    expect(verdict.category).toBe("math_coding");
   });
 });

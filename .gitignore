@@ -16,3 +16,7 @@ next-env.d.ts
 lyrics.md
 ml/dataset/honeybee_local_train.jsonl
 ml/evals/results/v5-*.json
+*.pdf
+ml/dataset/gorbachev_extracted.jsonl
+ml/evals/results/v6-*.json
+.serena/

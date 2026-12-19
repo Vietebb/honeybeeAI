@@ -4,6 +4,11 @@ import { ensureKnowledgeSeeded, retrieveKnowledge } from "@/lib/rag/retriever";
 import { streamHoneybeeCompletion, sanitizeProofModeText } from "@/lib/ai/client";
 import { buildHoneybeeSystemPrompt } from "@/lib/ai/prompts";
 import {
+  isMathOlympiadPrompt,
+  needsPythonVerification,
+  runHiddenMathVerification,
+} from "@/lib/ai/math-solver";
+import {
   normalizeWhiteboardState,
   type HoneybeeMode,
   type Json,
@@ -501,6 +506,10 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
     const chronologicalHistory = [...(recentMsgs ?? [])].reverse();
     const lastMessage = chronologicalHistory[chronologicalHistory.length - 1];
     const isRedirectContinuation = lastMessage?.role === "redirect";
+    const effectiveMode: HoneybeeMode =
+      prepared.itemMode === "lyric" && isMathOlympiadPrompt(prepared.prompt)
+        ? "proof"
+        : prepared.itemMode;
 
     // Insert user prompt message
     const { data: userMessage, error: userMsgError } = await supabase
@@ -510,7 +519,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
         queue_item_id: prepared.queueItemId,
         author_handle: authorHandle,
         role: "user",
-        mode: prepared.itemMode,
+        mode: effectiveMode,
         thinking_text: null,
         answer_text: prepared.prompt,
         status: "completed",
@@ -531,7 +540,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
         queue_item_id: prepared.queueItemId,
         author_handle: "honeybeeAI",
         role: "assistant",
-        mode: prepared.itemMode,
+        mode: effectiveMode,
         thinking_text: "",
         answer_text: "",
         status: "streaming",
@@ -561,7 +570,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
       queueItemId: prepared.queueItemId,
       messageId: assistantMessageId,
       userMessageId: userMessage.id,
-      mode: prepared.itemMode,
+      mode: effectiveMode,
       authorHandle,
       prompt: prepared.prompt,
     });
@@ -573,7 +582,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
 
     // Seed & retrieve domain RAG knowledge
     await ensureKnowledgeSeeded(supabase);
-    const domain = prepared.itemMode === "lyric" ? "olivia_lyric" : "cp_math";
+    const domain = effectiveMode === "lyric" ? "olivia_lyric" : "cp_math";
     const ragChunks = await retrieveKnowledge(supabase, {
       domain,
       query: prepared.prompt,
@@ -589,10 +598,28 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
       similarity: typeof chunk.similarity === "number" ? chunk.similarity : 0,
     }));
 
+    // Silent sandboxed math verification (never emits Python code to trace or UI)
+    let verifiedMathOutput: string | null = null;
+    if (
+      effectiveMode === "proof" &&
+      !isRedirectContinuation &&
+      needsPythonVerification(prepared.prompt)
+    ) {
+      try {
+        const verified = await runHiddenMathVerification(prepared.prompt, {
+          signal: controller.signal,
+        });
+        verifiedMathOutput = verified?.verifiedOutput ?? null;
+      } catch {
+        verifiedMathOutput = null;
+      }
+    }
+
     const systemPrompt = buildHoneybeeSystemPrompt(
-      prepared.itemMode,
+      effectiveMode,
       ragChunks,
-      prepared.whiteboard
+      prepared.whiteboard,
+      verifiedMathOutput
     );
 
     const historyMessages = chronologicalHistory
@@ -607,7 +634,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
 
     const completion = await streamHoneybeeCompletion(
       {
-        mode: prepared.itemMode,
+        mode: effectiveMode,
         systemPrompt,
         prompt: isRedirectContinuation ? undefined : prepared.prompt,
         authorHandle,
@@ -652,7 +679,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
     const rawAnswer = completion.answerText || answerText;
     const finalThinking = completion.thinkingText || thinkingText;
     const finalAnswer =
-      prepared.itemMode === "proof" ? sanitizeProofModeText(rawAnswer) : rawAnswer;
+      effectiveMode === "proof" ? sanitizeProofModeText(rawAnswer) : rawAnswer;
 
     if (completion.aborted || controller.signal.aborted) {
       const isRedirectAbort =
@@ -677,7 +704,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
           slug: prepared.slug,
           queueItemId: prepared.queueItemId,
           messageId: assistantMessageId,
-          mode: prepared.itemMode,
+          mode: effectiveMode,
           thinkingText: finalThinking,
           answerText: finalAnswer,
           whiteboard: prepared.whiteboard,
@@ -730,7 +757,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
         slug: prepared.slug,
         queueItemId: prepared.queueItemId,
         messageId: assistantMessageId,
-        mode: prepared.itemMode,
+        mode: effectiveMode,
         thinkingText: finalThinking,
         answerText: finalAnswer,
         whiteboard: prepared.whiteboard,
@@ -741,7 +768,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
 
     const updatedWhiteboard = buildWhiteboardUpdate({
       current: prepared.whiteboard,
-      mode: prepared.itemMode,
+      mode: effectiveMode,
       prompt: prepared.prompt,
       answer: finalAnswer,
       citations,
@@ -796,7 +823,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
       slug: prepared.slug,
       queueItemId: prepared.queueItemId,
       messageId: assistantMessageId,
-      mode: prepared.itemMode,
+      mode: effectiveMode,
       thinkingText: finalThinking,
       answerText: finalAnswer,
       whiteboard: updatedWhiteboard,
@@ -806,10 +833,14 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
   } catch (err) {
     const abortReason = controller.signal.aborted ? controller.signal.reason : null;
     const isRedirectAbort = abortReason === "redirect";
+    const resolvedCatchMode: HoneybeeMode =
+      prepared.itemMode === "lyric" && isMathOlympiadPrompt(prepared.prompt)
+        ? "proof"
+        : prepared.itemMode;
 
     if (isRedirectAbort) {
       const sanitizedPartial =
-        prepared.itemMode === "proof" ? sanitizeProofModeText(answerText) : answerText;
+        resolvedCatchMode === "proof" ? sanitizeProofModeText(answerText) : answerText;
       if (assistantMessageId) {
         await supabase
           .from("hb_messages")
@@ -826,7 +857,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
         slug: prepared.slug,
         queueItemId: prepared.queueItemId,
         messageId: assistantMessageId,
-        mode: prepared.itemMode,
+        mode: resolvedCatchMode,
         thinkingText,
         answerText: sanitizedPartial,
         whiteboard: prepared.whiteboard,

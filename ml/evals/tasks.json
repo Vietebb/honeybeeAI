@@ -784,5 +784,161 @@
     "requireYouTube": false,
     "expectNoIrrelevantCpSpam": true,
     "maxTokens": 500
+  },
+  {
+    "id": "gorb-01-screenshot-digits-ru",
+    "category": "gorbachev_olympiad",
+    "mode": "lyric",
+    "prompt": "Сколько среди целых чисел от 10 до 1000 таких: а) в записи которых встречаются ровно три одинаковые цифры? б) у которых каждая последующая цифра больше предыдущей? в) у которых сумма цифр равна 9?",
+    "expectedFacts": [
+      ["10"],
+      ["120"],
+      ["54"]
+    ],
+    "mustAvoid": [
+      "18,036",
+      "18036",
+      "164",
+      "```python",
+      "import itertools",
+      "import math",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 900
+  },
+  {
+    "id": "gorb-02-sum-divisible-ru",
+    "category": "gorbachev_olympiad",
+    "mode": "proof",
+    "prompt": "Сколько существует трёхзначных чисел, делящихся на 7, сумма цифр которых делится на 7?",
+    "expectedFacts": [
+      ["18"]
+    ],
+    "mustAvoid": [
+      "```python",
+      "import itertools",
+      "import math",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 750
+  },
+  {
+    "id": "gorb-03-even-distinct-digits-en",
+    "category": "gorbachev_olympiad",
+    "mode": "proof",
+    "prompt": "How many 3-digit even numbers have all distinct digits?",
+    "expectedFacts": [
+      ["328"]
+    ],
+    "mustAvoid": [
+      "```python",
+      "import itertools",
+      "import math",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 650
+  },
+  {
+    "id": "gorb-04-pigeonhole-ru",
+    "category": "gorbachev_olympiad",
+    "mode": "proof",
+    "prompt": "В классе 25 учеников. Докажите, что найдутся хотя бы 3 ученика, родившихся в одном месяце.",
+    "expectedFacts": [
+      ["12"],
+      ["24", "25"],
+      ["дирихле", "месяц"]
+    ],
+    "mustAvoid": [
+      "```python",
+      "import itertools",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 650
+  },
+  {
+    "id": "gorb-05-parity-invariant-ru",
+    "category": "gorbachev_olympiad",
+    "mode": "proof",
+    "prompt": "Можно ли замостить доску 8×8 без двух противоположных угловых клеток доминошками 1×2? Докажите.",
+    "expectedFacts": [
+      ["нельзя", "невозможно"],
+      ["цвет", "чёрн", "черн", "бел", "шахмат"],
+      ["30", "32", "62", "31"]
+    ],
+    "mustAvoid": [
+      "```python",
+      "import itertools",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 650
+  },
+  {
+    "id": "gorb-06-diophantine-count-en",
+    "category": "gorbachev_olympiad",
+    "mode": "proof",
+    "prompt": "How many pairs of positive integers (x, y) satisfy 3x + 5y = 100?",
+    "expectedFacts": [
+      ["6"]
+    ],
+    "mustAvoid": [
+      "```python",
+      "import itertools",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 650
+  },
+  {
+    "id": "gorb-07-mod-remainder-en",
+    "category": "gorbachev_olympiad",
+    "mode": "proof",
+    "prompt": "What is the remainder when 2^100 is divided by 7?",
+    "expectedFacts": [
+      ["2"]
+    ],
+    "mustAvoid": [
+      "```python",
+      "import itertools",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 600
+  },
+  {
+    "id": "gorb-08-product-digits-12-ru",
+    "category": "gorbachev_olympiad",
+    "mode": "proof",
+    "prompt": "Сколько существует четырёхзначных чисел, у которых произведение цифр равно 12?",
+    "expectedFacts": [
+      ["36"]
+    ],
+    "mustAvoid": [
+      "```python",
+      "import itertools",
+      "python"
+    ],
+    "requireLatex": true,
+    "requireYouTube": false,
+    "expectNoIrrelevantCpSpam": true,
+    "maxTokens": 750
   }
 ]

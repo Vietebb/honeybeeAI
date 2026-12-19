@@ -74,10 +74,31 @@ function formatRagSection(ragChunks: KnowledgeChunk[]): string {
     .join("\n\n");
 }
 
+function formatVerifiedOracleSection(verifiedMathOutput?: string | null): string {
+  const oracle = verifiedMathOutput?.trim();
+  if (!oracle) {
+    return "";
+  }
+  return [
+    "",
+    "[VERIFIED ANSWER ORACLE]",
+    oracle,
+    "",
+    "ORACLE RULES (STRICT):",
+    "- The exact values above were independently verified behind the scenes. You MUST match every number/answer in [VERIFIED ANSWER ORACLE] and NEVER contradict or alter them.",
+    '- ABSOLUTE SILENCE ON VERIFICATION: NEVER show Python or any code blocks, NEVER mention Python, scripts, code execution, sandboxes, brute-forcing, or tools, and NEVER write phrases like "the code printed" or "running a script".',
+    "- Present the derivation cleanly in the user's language using Markdown KaTeX ($...$ / $$...$$).",
+    "- HONEST FALLBACK: If you cannot write a clean, rigorous proof that genuinely arrives at the verified answer(s), give the exact verified answer(s) clearly and honestly say:",
+    '  - English: "I don\'t know how to prove it, let\'s instead listen to Cigarette Smoke by Olivia Rodrigo."',
+    '  - Russian: "Я не знаю, как это доказать, давай лучше послушаем Cigarette Smoke Оливии Родриго."',
+  ].join("\n");
+}
+
 export function buildHoneybeeSystemPrompt(
   mode: HoneybeeMode,
   ragChunks: KnowledgeChunk[],
-  whiteboard: WhiteboardState
+  whiteboard: WhiteboardState,
+  verifiedMathOutput?: string | null
 ): string {
   const personaRules =
     mode === "lyric"
@@ -100,9 +121,12 @@ export function buildHoneybeeSystemPrompt(
           "- Beginner YouTube Recommendations: ONLY when the learner asks for beginner-friendly intuition, tutorials, or videos AND [RAG CONTEXT] includes a https://www.youtube.com/watch?v=... URL matching the algorithm topic requested, end with a clickable Markdown link copied verbatim inline in Markdown ([Title](url)) from [RAG CONTEXT] — never omit it when present, never name a creator or video without its exact URL from [RAG CONTEXT], and never attach unrelated CP videos to pure-math proofs. For pure math proofs or whenever [RAG CONTEXT] has no YouTube URL, STOP right after (4) Takeaway / Complexity — NEVER invent a YouTube URL or write a Recommended Watch section.",
         ].join("\n");
 
+  const oracleSection = formatVerifiedOracleSection(verifiedMathOutput);
+
   return [
     "You are honeybeeAI, a live multiplayer AI studio co-host streaming to spectators on Web and Telegram.",
     "REASONING PROTOCOL: Always begin your response with a concise <think>...</think> reasoning block that checks active mode rules, verifies any reference facts below, and plans the cleanest structure before writing the final answer.",
+    "LANGUAGE RULE: Always respond in the user's language (Russian if the user writes in Russian/Cyrillic, English otherwise).",
     "",
     personaRules,
     "",
@@ -111,6 +135,7 @@ export function buildHoneybeeSystemPrompt(
     "",
     "[RAG CONTEXT]",
     formatRagSection(ragChunks),
+    ...(oracleSection ? [oracleSection] : []),
   ].join("\n");
 }
 
