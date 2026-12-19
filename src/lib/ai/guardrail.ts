@@ -772,6 +772,10 @@ const MUSIC_DOMAIN_RE =
 const MATH_CODING_DOMAIN_RE =
   /\b(?:math|proof|prove|theorem|lemma|induction|invariant|parity|modulo|mod|prime|gcd|lcm|sum|odd|even|natural\s+numbers?|integers?|combinatorics|pigeonhole|graphs?|trees?|dfs|bfs|dijkstra|dp|dynamic\s+programming|binary\s+search|two\s+pointers|sliding\s+window|prefix\s+sum|segment\s+tree|fenwick|greedy|recursion|complexity|big-?o|leetcode|codeforces|algorithm|data\s+structure|arrays?|matrix|subarray|subsequence|knapsack|coin\s+change|youtube|tutorial|beginner)\b/i;
 
+// Note: JS \b does not match Cyrillic characters, so match Russian math stems directly.
+const RUSSIAN_MATH_DOMAIN_RE =
+  /(?:комбинатор|олимпиад|докаж|сколько|сколькими|цифр|натуральн|целых\s+чис|делимост|делитс|остат|неравенств|многочлен|последовательн|вероятност|дирихле|инвариант|полуинвариант|ч[её]тност|раскраск|граф|диофант|диафант|перестанов|сочетани|размещени|сумм|найдит|найди|вычисл|уравнени|теорем|лемм|индукци|факториал|(?:дву|тр[её]х|четыр[её]х|пяти|шести)знач|алгоритм|сложност|динамическ\w*\s+программ|бинарн\w*\s+поиск|два\s+указател|префиксн\w*\s+сумм)/i;
+
 const OBVIOUS_OFF_TOPIC_RE =
   /\b(?:crypto|bitcoin|ethereum|airdrop|forex|casino|betting|nft|prescribe|dosage|diagnosis|lawsuit|legal\s+advice|tax\s+return|election|senate|president|campaign\s+speech|kardashian|lasagna|recipe|weather\s+forecast|promo\s+code|whatsapp)\b|https?:\/\/(?!www\.youtube\.com|youtube\.com)/i;
 
@@ -816,7 +820,9 @@ export function runLocalDomainFallback(input: {
   }
 
   const hasMusic = MUSIC_DOMAIN_RE.test(cleanText);
-  const hasMath = MATH_CODING_DOMAIN_RE.test(cleanText);
+  const hasMath =
+    MATH_CODING_DOMAIN_RE.test(cleanText) ||
+    RUSSIAN_MATH_DOMAIN_RE.test(cleanText);
 
   if (hasMusic && hasMath) {
     return {

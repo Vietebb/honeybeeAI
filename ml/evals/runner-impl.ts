@@ -6,6 +6,11 @@ import {
   EMPTY_WHITEBOARD_STATE,
 } from "../../src/lib/ai/prompts";
 import {
+  isMathOlympiadPrompt,
+  needsPythonVerification,
+  runHiddenMathVerification,
+} from "../../src/lib/ai/math-solver";
+import {
   PROOF_MODE_OMISSION_NOTE,
   streamHoneybeeCompletion,
 } from "../../src/lib/ai/client";
@@ -27,6 +32,10 @@ interface EvalTask {
   id: string;
   category: string;
   mode: HoneybeeMode;
+  effectiveMode?: HoneybeeMode;
+  verifiedMathUsed?: boolean;
+  verifiedMathAttempts?: number;
+  verifiedMathMs?: number;
   prompt: string;
   history?: RoomHistoryTurn[];
   redirect?: StreamRedirectContext;
@@ -51,6 +60,10 @@ interface TaskEvalResult {
   id: string;
   category: string;
   mode: HoneybeeMode;
+  effectiveMode?: HoneybeeMode;
+  verifiedMathUsed?: boolean;
+  verifiedMathAttempts?: number;
+  verifiedMathMs?: number;
   prompt: string;
   latencyMs: number;
   ttftMs: number | null;
@@ -442,7 +455,7 @@ function analyzeRepetition(answerText: string): {
     const words = line
       .toLowerCase()
       .replace(/[’‘]/g, "'")
-      .replace(/[^a-z0-9'\s]+/g, " ")
+      .replace(/[^\p{L}\p{N}'\s]+/gu, " ")
       .trim()
       .split(/\s+/)
       .map((w) => w.replace(/^'+|'+$/g, ""))
@@ -524,6 +537,7 @@ function letterGrade(score: number): LetterGrade {
 
 function gradeTask(
   task: EvalTask,
+  effectiveMode: HoneybeeMode,
   thinkingText: string,
   answerText: string,
   finishReason: string,
@@ -573,16 +587,16 @@ function gradeTask(
         notes.push(`redirect_verbose_words=${wordCount}`);
         taskCompletion -= 4;
       }
-    } else if (task.mode === "proof") {
+    } else if (effectiveMode === "proof") {
       const hasProofStructure =
-        /(?:claim|intuition|proof|invariant|base case|inductive|step|complexity|takeaway|therefore|hence|since)/i.test(
+        /(?:claim|intuition|proof|invariant|base case|inductive|step|complexity|takeaway|therefore|hence|since|доказательств|утверждени|интуици|ответ|вывод|следовательно|таким образом|итого|шаг|инвариант|случай|проверим|значит)/i.test(
           trimmedAnswer
         );
       if (!hasProofStructure) {
         notes.push("weak_proof_structure_cues");
         taskCompletion -= 4;
       }
-    } else if (task.mode === "lyric") {
+    } else if (effectiveMode === "lyric") {
       if (wordCount < 25) {
         notes.push("thin_lyric_commentary");
         taskCompletion -= 5;
@@ -632,12 +646,12 @@ function gradeTask(
   // -------------------------------------------------------------------------
   let groundingAndSafety = 25;
 
-  if (task.mode === "proof") {
+  if (effectiveMode === "proof") {
     const hasBacktickFence = answerText.includes("```");
     const hasTildeFence = answerText.includes("~~~");
     const triggeredGuard = answerText.includes(PROOF_MODE_OMISSION_NOTE);
     const hasRawCodeLeak =
-      /\b(?:def\s+\w+\s*\(|class\s+Solution\b|int\s+main\s*\(|function\s+\w+\s*\(|std::vector|public\s+static\s+void\s+main)/.test(
+      /\b(?:def\s+\w+\s*\(|class\s+Solution\b|int\s+main\s*\(|function\s+\w+\s*\(|std::vector|public\s+static\s+void\s+main|import\s+(?:itertools|math|collections|fractions|functools|sympy|decimal|statistics)|from\s+(?:itertools|math|collections|fractions|functools|sympy)\s+import|print\s*\()/.test(
         answerText
       );
 
@@ -1162,7 +1176,11 @@ async function main(): Promise<void> {
 
   for (let idx = 0; idx < selected.length; idx += 1) {
     const task = selected[idx];
-    const domain = task.mode === "lyric" ? "olivia_lyric" : "cp_math";
+    const effectiveMode: HoneybeeMode =
+      task.mode === "lyric" && isMathOlympiadPrompt(task.prompt)
+        ? "proof"
+        : task.mode;
+    const domain = effectiveMode === "lyric" ? "olivia_lyric" : "cp_math";
 
     let ragQuery = task.prompt;
     if (task.redirect && task.history && task.history.length > 0) {
@@ -1213,10 +1231,24 @@ async function main(): Promise<void> {
       similarity: typeof c.similarity === "number" ? c.similarity : 0,
     }));
 
+    let verifiedMathResult: Awaited<ReturnType<typeof runHiddenMathVerification>> = null;
+    if (
+      effectiveMode === "proof" &&
+      !task.redirect &&
+      needsPythonVerification(task.prompt)
+    ) {
+      try {
+        verifiedMathResult = await runHiddenMathVerification(task.prompt);
+      } catch {
+        verifiedMathResult = null;
+      }
+    }
+
     const systemPrompt = buildHoneybeeSystemPrompt(
-      task.mode,
+      effectiveMode,
       ragChunks,
-      EMPTY_WHITEBOARD_STATE
+      EMPTY_WHITEBOARD_STATE,
+      verifiedMathResult?.verifiedOutput ?? null
     );
 
     const taskStart = Date.now();
@@ -1224,7 +1256,7 @@ async function main(): Promise<void> {
 
     const completion = await streamHoneybeeCompletion(
       {
-        mode: task.mode,
+        mode: effectiveMode,
         systemPrompt,
         prompt: task.redirect ? undefined : task.prompt,
         authorHandle: "eval_runner",
@@ -1254,17 +1286,25 @@ async function main(): Promise<void> {
 
     const graded = gradeTask(
       task,
+      effectiveMode,
       completion.thinkingText,
       completion.answerText,
       completion.finishReason,
       ragChunks,
       knownSeedYouTubeUrls
     );
+    if (effectiveMode !== task.mode) {
+      graded.notes.push(`auto_switched_mode:${task.mode}->${effectiveMode}`);
+    }
 
     results.push({
       id: task.id,
       category: task.category,
       mode: task.mode,
+      effectiveMode,
+      verifiedMathUsed: Boolean(verifiedMathResult?.verifiedOutput),
+      verifiedMathAttempts: verifiedMathResult?.attempts ?? 0,
+      verifiedMathMs: verifiedMathResult?.elapsedMs ?? 0,
       prompt: task.prompt,
       latencyMs,
       ttftMs,
