@@ -3,7 +3,11 @@ import { z } from "zod";
 export const HANDLE_REGEX = /^[a-zA-Z0-9_]{2,24}$/;
 export const SLUG_REGEX = /^[a-z0-9-]{2,48}$/;
 
-export const HoneybeeModeSchema = z.enum(["lyric", "proof"]);
+export const HoneybeeModeSchema = z.enum(["lyric"], {
+  errorMap: () => ({
+    message: "honeybeeAI is music-only (Lyric Mode). Proof Mode has been retired.",
+  }),
+});
 
 export const SessionLoginSchema = z.object({
   handle: z

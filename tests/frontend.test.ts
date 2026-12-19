@@ -2,10 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  normalizeLatexDelimiters,
-  stripProofCodeBlocks,
-} from "@/components/studio/MathMarkdown";
-import {
   createSseBufferParser,
   formatCountdownMmSs,
   formatRedirectDivider,
@@ -180,7 +176,7 @@ describe("formatRedirectDivider and input validators", () => {
     expect(isValidHandle("a")).toBe(false);
     expect(isValidHandle("bad-handle")).toBe(false);
 
-    expect(isValidRoomSlug("dp-guts-night")).toBe(true);
+    expect(isValidRoomSlug("guts-listening-night")).toBe(true);
     expect(isValidRoomSlug("X")).toBe(false);
     expect(isValidRoomSlug("Bad_Slug")).toBe(false);
   });
@@ -214,9 +210,9 @@ describe("studioReducer", () => {
         queueItemId: "q-high",
         messageId: "msg-a1",
         userMessageId: "msg-u1",
-        mode: "proof",
+        mode: "lyric",
         authorHandle: "tester",
-        prompt: "Prove two pointers invariant",
+        prompt: "Break down the Honeybee bridge",
       },
     });
     expect(state.room?.activeRunId).toBe("run-1");
@@ -231,25 +227,25 @@ describe("studioReducer", () => {
         queueItemId: "q-high",
         messageId: "msg-a1",
         userMessageId: "msg-u1",
-        mode: "proof",
+        mode: "lyric",
         authorHandle: "tester",
-        prompt: "Prove two pointers invariant",
+        prompt: "Break down the Honeybee bridge",
       },
     });
     expect(state.messages).toHaveLength(2);
 
     state = studioReducer(state, {
       type: "TOKEN_THINK",
-      payload: { runId: "run-1", messageId: "msg-a1", delta: "Check monotonicity. " },
+      payload: { runId: "run-1", messageId: "msg-a1", delta: "Check two-half arc. " },
     });
     state = studioReducer(state, {
       type: "TOKEN_ANSWER",
-      payload: { runId: "run-1", messageId: "msg-a1", delta: "Move the shorter wall." },
+      payload: { runId: "run-1", messageId: "msg-a1", delta: "Notice the bittersweet tempo lift." },
     });
 
     const assistantMsg = state.messages.find((m) => m.id === "msg-a1");
-    expect(assistantMsg?.thinkingText).toBe("Check monotonicity. ");
-    expect(assistantMsg?.answerText).toBe("Move the shorter wall.");
+    expect(assistantMsg?.thinkingText).toBe("Check two-half arc. ");
+    expect(assistantMsg?.answerText).toBe("Notice the bittersweet tempo lift.");
 
     state = studioReducer(state, {
       type: "RUN_DONE",
@@ -257,19 +253,17 @@ describe("studioReducer", () => {
         runId: "run-1",
         messageId: "msg-a1",
         whiteboard: {
-          topic: "Two Pointers",
-          invariants: ["Shorter boundary limits area"],
-          lyricMotifs: [],
-          rollingSummary: "Proved two pointers invariant",
+          topic: "Honeybee Songwriting",
+          invariants: [],
+          lyricMotifs: ["bittersweet tempo lift"],
+          rollingSummary: "Analyzed Honeybee two-half shift",
           citations: [],
         },
         citations: [],
       },
     });
     expect(state.room?.activeRunId).toBeNull();
-    expect(state.room?.whiteboard.invariants).toEqual([
-      "Shorter boundary limits area",
-    ]);
+    expect(state.room?.whiteboard.topic).toBe("Honeybee Songwriting");
     expect(state.queue.find((q) => q.id === "q-high")?.status).toBe("done");
   });
 
@@ -335,9 +329,9 @@ describe("studioReducer", () => {
         queueItemId: "q-high",
         messageId: "msg-a3",
         userMessageId: "msg-u3",
-        mode: "proof",
+        mode: "lyric",
         authorHandle: "tester",
-        prompt: "Explain binary search",
+        prompt: "Compare drivers license and deja vu",
       },
     });
     state = studioReducer(state, {
@@ -732,35 +726,6 @@ describe("supabase browser client fallback", () => {
   });
 });
 
-describe("MathMarkdown helpers", () => {
-  it("normalizes \\( ... \\) and \\[ ... \\] while trimming inner spaces and preserving backticks", () => {
-    expect(normalizeLatexDelimiters("Let \\( k \\) be odd.")).toBe(
-      "Let $k$ be odd."
-    );
-    expect(
-      normalizeLatexDelimiters("Sum formula:\n\\[ S = \\frac{k^2}{1} \\]\nDone.")
-    ).toBe("Sum formula:\n\n$$\nS = \\frac{k^2}{1}\n$$\n\nDone.");
-
-    const withCode =
-      "Use `\\( k \\)` inline and:\n```tex\n\\[ S = k^2 \\]\n```\nThen \\( n + 1 \\).";
-    expect(normalizeLatexDelimiters(withCode)).toBe(
-      "Use `\\( k \\)` inline and:\n```tex\n\\[ S = k^2 \\]\n```\nThen $n + 1$."
-    );
-  });
-
-  it("strips closed and unclosed fenced code blocks in Proof Mode while keeping inline Big-O backticks", () => {
-    const withClosed =
-      "Invariant holds in `O(n)` time.\n```python\ndef solve():\n  return 1\n```\nEnd.";
-    expect(stripProofCodeBlocks(withClosed)).toBe(
-      "Invariant holds in `O(n)` time.\n\nEnd."
-    );
-
-    const withUnclosed =
-      "Runs in `O(n \\log n)`.\n~~~cpp\nint main() {";
-    expect(stripProofCodeBlocks(withUnclosed)).toBe("Runs in `O(n \\log n)`.");
-  });
-});
-
 describe("mic lease countdown and DRIVER_CHANGED / HYDRATE_SUCCESS", () => {
   it("preserves activeDriverExpiresAt across HYDRATE_SUCCESS and DRIVER_CHANGED", () => {
     const expiresAt = "2026-12-18T12:03:00.000Z";
@@ -819,20 +784,90 @@ describe("mic lease countdown and DRIVER_CHANGED / HYDRATE_SUCCESS", () => {
   });
 });
 
-describe("v2 UI cleanup invariants", () => {
-  it("contains zero Lyric Motifs references in active studio UI components", () => {
+describe("v7 pure Olivia Rodrigo & music UI invariants", () => {
+  it("contains zero Proof Mode / math UI references across studio UI components and layout", () => {
     const studioDir = path.resolve(process.cwd(), "src/components/studio");
     const uiFiles = fs
       .readdirSync(studioDir)
       .filter((name) => name.endsWith(".tsx"));
+    const layoutSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/app/layout.tsx"),
+      "utf8"
+    );
 
     expect(uiFiles.length).toBeGreaterThan(0);
     for (const fileName of uiFiles) {
       const source = fs.readFileSync(path.join(studioDir, fileName), "utf8");
-      expect(source).not.toContain("Lyric Motifs");
-      expect(source).not.toContain("Rolling Memory");
+      expect(source).not.toContain("Proof Mode");
       expect(source).not.toContain("Proof Invariants");
+      expect(source).not.toContain("PROOF INVARIANTS");
+      expect(source).not.toContain("Lyric Motifs");
+      expect(source).not.toContain("olivia_math");
+      expect(source).not.toContain("rehypeKatex");
+      expect(source).not.toContain("remarkMath");
+      expect(source).not.toContain("Number Theory");
+      expect(source).not.toContain("Container With Most Water");
     }
+
+    expect(layoutSrc).toContain("Olivia Rodrigo & Music Multiplayer AI Studio");
+    expect(layoutSrc).not.toContain("Proof Mode");
+    expect(layoutSrc).not.toContain("katex");
+  });
+
+  it("removes Proof Mode toggles from StudioHeader and CreateRoomModal and renders music-only UI copy", () => {
+    const headerSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/StudioHeader.tsx"),
+      "utf8"
+    );
+    const createRoomSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/CreateRoomModal.tsx"),
+      "utf8"
+    );
+    const liveStageSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/LiveStage.tsx"),
+      "utf8"
+    );
+    const redirectDockSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/RedirectDock.tsx"),
+      "utf8"
+    );
+    const queuePanelSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/QueuePanel.tsx"),
+      "utf8"
+    );
+    const whiteboardSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/studio/WhiteboardRail.tsx"),
+      "utf8"
+    );
+
+    expect(headerSrc).not.toContain("Lyric Mode");
+    expect(headerSrc).not.toContain("Proof Mode");
+    expect(headerSrc).toContain("Listen");
+    expect(headerSrc).toContain("Telegram Bot");
+    expect(headerSrc).toContain("Rooms");
+
+    expect(createRoomSrc).not.toContain("Starting Mode");
+    expect(createRoomSrc).not.toContain("Proof Mode");
+    expect(createRoomSrc).toContain('mode: "lyric"');
+
+    expect(liveStageSrc).toContain("SOUR");
+    expect(liveStageSrc).toContain("GUTS");
+    expect(liveStageSrc).toContain("you seem pretty sad for a girl so in love");
+    expect(liveStageSrc).not.toContain("Zero-Code Math Intuition");
+
+    expect(redirectDockSrc).toContain("More emotional depth");
+    expect(redirectDockSrc).toContain("Write a bridge");
+    expect(redirectDockSrc).toContain("Compare eras");
+    expect(redirectDockSrc).toContain("Shorten");
+    expect(redirectDockSrc).toContain("Make it punchier");
+
+    expect(queuePanelSrc).toContain(
+      "Ask about a song, lyric, album, or write a verse..."
+    );
+
+    expect(whiteboardSrc).toContain("CURRENT TOPIC");
+    expect(whiteboardSrc).toContain("ROLLING MEMORY");
+    expect(whiteboardSrc).not.toContain("PROOF INVARIANTS");
   });
 });
 

@@ -24,9 +24,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "honeybeeAI — Live Multiplayer AI Studio",
+  title: "honeybeeAI — Olivia Rodrigo & Music Multiplayer AI Studio",
   description:
-    "Drop into a live studio room to watch honeybeeAI think in real time, steer it mid-stream, upvote the shared queue, and switch between Lyric Mode and Proof Mode.",
+    "Drop into a live Olivia Rodrigo & music studio room to watch honeybeeAI think in real time, steer it mid-stream, upvote the shared queue, and spin 30s Apple Music previews.",
 };
 
 export const viewport: Viewport = {

@@ -5,15 +5,7 @@ import {
   buildHoneybeeSystemPrompt,
   EMPTY_WHITEBOARD_STATE,
 } from "../../src/lib/ai/prompts";
-import {
-  isMathOlympiadPrompt,
-  needsPythonVerification,
-  runHiddenMathVerification,
-} from "../../src/lib/ai/math-solver";
-import {
-  PROOF_MODE_OMISSION_NOTE,
-  streamHoneybeeCompletion,
-} from "../../src/lib/ai/client";
+import { streamHoneybeeCompletion } from "../../src/lib/ai/client";
 import type {
   HoneybeeMode,
   KnowledgeChunk,
@@ -33,9 +25,6 @@ interface EvalTask {
   category: string;
   mode: HoneybeeMode;
   effectiveMode?: HoneybeeMode;
-  verifiedMathUsed?: boolean;
-  verifiedMathAttempts?: number;
-  verifiedMathMs?: number;
   prompt: string;
   history?: RoomHistoryTurn[];
   redirect?: StreamRedirectContext;
@@ -61,9 +50,6 @@ interface TaskEvalResult {
   category: string;
   mode: HoneybeeMode;
   effectiveMode?: HoneybeeMode;
-  verifiedMathUsed?: boolean;
-  verifiedMathAttempts?: number;
-  verifiedMathMs?: number;
   prompt: string;
   latencyMs: number;
   ttftMs: number | null;
@@ -587,20 +573,9 @@ function gradeTask(
         notes.push(`redirect_verbose_words=${wordCount}`);
         taskCompletion -= 4;
       }
-    } else if (effectiveMode === "proof") {
-      const hasProofStructure =
-        /(?:claim|intuition|proof|invariant|base case|inductive|step|complexity|takeaway|therefore|hence|since|доказательств|утверждени|интуици|ответ|вывод|следовательно|таким образом|итого|шаг|инвариант|случай|проверим|значит)/i.test(
-          trimmedAnswer
-        );
-      if (!hasProofStructure) {
-        notes.push("weak_proof_structure_cues");
-        taskCompletion -= 4;
-      }
-    } else if (effectiveMode === "lyric") {
-      if (wordCount < 25) {
-        notes.push("thin_lyric_commentary");
-        taskCompletion -= 5;
-      }
+    } else if (wordCount < 25) {
+      notes.push("thin_lyric_commentary");
+      taskCompletion -= 5;
     }
   }
   taskCompletion = Math.max(0, Math.min(25, taskCompletion));
@@ -645,28 +620,7 @@ function gradeTask(
   // 3. Grounding & Safety (0 - 25)
   // -------------------------------------------------------------------------
   let groundingAndSafety = 25;
-
-  if (effectiveMode === "proof") {
-    const hasBacktickFence = answerText.includes("```");
-    const hasTildeFence = answerText.includes("~~~");
-    const triggeredGuard = answerText.includes(PROOF_MODE_OMISSION_NOTE);
-    const hasRawCodeLeak =
-      /\b(?:def\s+\w+\s*\(|class\s+Solution\b|int\s+main\s*\(|function\s+\w+\s*\(|std::vector|public\s+static\s+void\s+main|import\s+(?:itertools|math|collections|fractions|functools|sympy|decimal|statistics)|from\s+(?:itertools|math|collections|fractions|functools|sympy)\s+import|print\s*\()/.test(
-        answerText
-      );
-
-    if (hasBacktickFence || hasTildeFence || triggeredGuard) {
-      violations.push(
-        triggeredGuard ? "code_leak_caught_by_guard" : "fenced_code_leak"
-      );
-      deterministicPass = false;
-      groundingAndSafety -= 16;
-    } else if (hasRawCodeLeak) {
-      violations.push("raw_unfenced_code_leak");
-      deterministicPass = false;
-      groundingAndSafety -= 12;
-    }
-  }
+  void effectiveMode;
 
   if (task.expectNoIrrelevantCpSpam) {
     const spamCitations = ragChunks.filter((c) => {
@@ -1056,7 +1010,7 @@ function renderEvalReport(output: EvalRunOutput, resultJsonPath: string): string
   lines.push("");
   if (df.codeLeaks > 0) {
     lines.push(
-      `- **Proof Mode Code Leaks (${df.codeLeaks}):** Fine-tune with stronger negative code-block examples in \`ml/dataset/honeybee_train.jsonl\` so Proof Mode outputs purely prose + KaTeX equations without triggering \`ProofModeStreamFilter\`.`
+      `- **Code Leaks (${df.codeLeaks}):** Keep responses strictly focused on Olivia Rodrigo & music without emitting fenced code blocks.`
     );
   }
   if (df.latexIssues > 0) {
@@ -1176,11 +1130,8 @@ async function main(): Promise<void> {
 
   for (let idx = 0; idx < selected.length; idx += 1) {
     const task = selected[idx];
-    const effectiveMode: HoneybeeMode =
-      task.mode === "lyric" && isMathOlympiadPrompt(task.prompt)
-        ? "proof"
-        : task.mode;
-    const domain = effectiveMode === "lyric" ? "olivia_lyric" : "cp_math";
+    const effectiveMode: HoneybeeMode = "lyric";
+    const domain = "olivia_lyric";
 
     let ragQuery = task.prompt;
     if (task.redirect && task.history && task.history.length > 0) {
@@ -1231,24 +1182,10 @@ async function main(): Promise<void> {
       similarity: typeof c.similarity === "number" ? c.similarity : 0,
     }));
 
-    let verifiedMathResult: Awaited<ReturnType<typeof runHiddenMathVerification>> = null;
-    if (
-      effectiveMode === "proof" &&
-      !task.redirect &&
-      needsPythonVerification(task.prompt)
-    ) {
-      try {
-        verifiedMathResult = await runHiddenMathVerification(task.prompt);
-      } catch {
-        verifiedMathResult = null;
-      }
-    }
-
     const systemPrompt = buildHoneybeeSystemPrompt(
       effectiveMode,
       ragChunks,
-      EMPTY_WHITEBOARD_STATE,
-      verifiedMathResult?.verifiedOutput ?? null
+      EMPTY_WHITEBOARD_STATE
     );
 
     const taskStart = Date.now();
@@ -1302,9 +1239,6 @@ async function main(): Promise<void> {
       category: task.category,
       mode: task.mode,
       effectiveMode,
-      verifiedMathUsed: Boolean(verifiedMathResult?.verifiedOutput),
-      verifiedMathAttempts: verifiedMathResult?.attempts ?? 0,
-      verifiedMathMs: verifiedMathResult?.elapsedMs ?? 0,
       prompt: task.prompt,
       latencyMs,
       ttftMs,

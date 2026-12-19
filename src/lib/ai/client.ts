@@ -7,9 +7,6 @@ import type {
   StreamTurnInput,
 } from "./types";
 
-export const PROOF_MODE_OMISSION_NOTE =
-  "[Proof Mode Guard: Code block omitted — focusing strictly on mathematical structure and invariants.]";
-
 const OPEN_THINK_TAG = "<think>";
 const CLOSE_THINK_TAG = "</think>";
 const DEFAULT_MODEL = "honeybee-qwen-7b";
@@ -181,132 +178,6 @@ export class ThinkStreamParser {
   }
 }
 
-/**
- * Streaming Proof Mode fence filter so fenced code blocks never leak token-by-token
- * before final sanitization runs.
- */
-export class ProofModeStreamFilter {
-  private buffer = "";
-  private inFence = false;
-  private fenceChar: "`" | "~" = "`";
-  private fenceLen = 3;
-
-  private findFenceStart(
-    text: string
-  ): { index: number; char: "`" | "~"; len: number } | null {
-    const match = /(`{3,}|~{3,})/.exec(text);
-    if (!match || match.index === undefined) {
-      return null;
-    }
-    const token = match[1];
-    return {
-      index: match.index,
-      char: token[0] === "~" ? "~" : "`",
-      len: token.length,
-    };
-  }
-
-  private trailingPotentialFenceHold(text: string): number {
-    let count = 0;
-    const last = text[text.length - 1];
-    if (last !== "`" && last !== "~") {
-      return 0;
-    }
-    for (let i = text.length - 1; i >= 0; i -= 1) {
-      if (text[i] === last) {
-        count += 1;
-      } else {
-        break;
-      }
-    }
-    return count;
-  }
-
-  push(chunk: string): string {
-    if (!chunk) {
-      return "";
-    }
-    this.buffer += chunk;
-    let out = "";
-
-    while (this.buffer.length > 0) {
-      if (!this.inFence) {
-        const start = this.findFenceStart(this.buffer);
-        if (start) {
-          out += this.buffer.slice(0, start.index);
-          this.inFence = true;
-          this.fenceChar = start.char;
-          this.fenceLen = start.len;
-          out += `\n\n${PROOF_MODE_OMISSION_NOTE}\n\n`;
-          this.buffer = this.buffer.slice(start.index + start.len);
-          continue;
-        }
-
-        const hold = this.trailingPotentialFenceHold(this.buffer);
-        const safeLen = this.buffer.length - hold;
-        if (safeLen > 0) {
-          out += this.buffer.slice(0, safeLen);
-          this.buffer = this.buffer.slice(safeLen);
-        }
-        break;
-      }
-
-      const closeRegex = new RegExp(
-        `${this.fenceChar}{${this.fenceLen},}[ \\t]*(?:\\r?\\n)?`
-      );
-      const closeMatch = closeRegex.exec(this.buffer);
-      if (closeMatch && closeMatch.index !== undefined) {
-        this.inFence = false;
-        this.buffer = this.buffer.slice(
-          closeMatch.index + closeMatch[0].length
-        );
-        continue;
-      }
-
-      const keepLen = Math.min(this.buffer.length, this.fenceLen);
-      this.buffer = this.buffer.slice(this.buffer.length - keepLen);
-      break;
-    }
-
-    return out;
-  }
-
-  flush(): string {
-    if (this.inFence) {
-      this.buffer = "";
-      return "";
-    }
-    const remaining = this.buffer;
-    this.buffer = "";
-    return remaining;
-  }
-}
-
-/**
- * Strips any closed or unclosed fenced code blocks from Proof Mode output,
- * preserving inline math/Big-O backticks (`O(n log n)`).
- */
-export function sanitizeProofModeText(text: string): string {
-  if (!text) {
-    return "";
-  }
-
-  let cleaned = text.replace(/(`{3,})[\s\S]*?\1/g, `\n\n${PROOF_MODE_OMISSION_NOTE}\n\n`);
-  cleaned = cleaned.replace(/(~{3,})[\s\S]*?\1/g, `\n\n${PROOF_MODE_OMISSION_NOTE}\n\n`);
-  cleaned = cleaned.replace(/(`{3,}|~{3,})[\s\S]*$/g, `\n\n${PROOF_MODE_OMISSION_NOTE}\n\n`);
-
-  const escapedNote = PROOF_MODE_OMISSION_NOTE.replace(
-    /[.*+?^${}()|[\]\\]/g,
-    "\\$&"
-  );
-  cleaned = cleaned.replace(
-    new RegExp(`(${escapedNote})(?:\\s*${escapedNote})+`, "g"),
-    "$1"
-  );
-
-  return cleaned.replace(/\n{3,}/g, "\n\n").trim();
-}
-
 interface InferenceConfig {
   baseUrl: string;
   model: string;
@@ -468,8 +339,6 @@ export async function streamHoneybeeCompletion(
   let responseModel = config.model;
 
   const parser = new ThinkStreamParser();
-  const proofFilter =
-    input.mode === "proof" ? new ProofModeStreamFilter() : null;
 
   const emitParserEvents = async (
     events: ThinkStreamEvent[]
@@ -484,12 +353,7 @@ export async function streamHoneybeeCompletion(
         await callbacks.onThinkToken?.(ev.delta);
       } else {
         rawAnswerText += ev.delta;
-        const outwardDelta = proofFilter
-          ? proofFilter.push(ev.delta)
-          : ev.delta;
-        if (outwardDelta) {
-          await callbacks.onAnswerToken?.(outwardDelta);
-        }
+        await callbacks.onAnswerToken?.(ev.delta);
       }
     }
   };
@@ -497,12 +361,6 @@ export async function streamHoneybeeCompletion(
   const flushParsers = async (): Promise<void> => {
     const tailEvents = parser.flush();
     await emitParserEvents(tailEvents);
-    if (proofFilter) {
-      const tailProof = proofFilter.flush();
-      if (tailProof) {
-        await callbacks.onAnswerToken?.(tailProof);
-      }
-    }
   };
 
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
@@ -526,12 +384,10 @@ export async function streamHoneybeeCompletion(
         model: config.model,
         messages,
         stream: true,
-        temperature:
-          input.temperature ?? (input.mode === "proof" ? 0.3 : 0.85),
-        top_p: input.topP ?? (input.mode === "proof" ? 0.85 : 0.92),
-        repetition_penalty:
-          input.repetitionPenalty ?? (input.mode === "proof" ? 1.05 : 1.15),
-        max_tokens: input.maxTokens ?? (input.mode === "proof" ? 1200 : 1400),
+        temperature: input.temperature ?? 0.85,
+        top_p: input.topP ?? 0.92,
+        repetition_penalty: input.repetitionPenalty ?? 1.15,
+        max_tokens: input.maxTokens ?? 1400,
       }),
     });
 
@@ -563,10 +419,7 @@ export async function streamHoneybeeCompletion(
         await emitParserEvents(parser.push(choice.message.content));
       }
       await flushParsers();
-      const answerText =
-        input.mode === "proof"
-          ? sanitizeProofModeText(rawAnswerText)
-          : rawAnswerText.trim();
+      const answerText = rawAnswerText.trim();
       const result: CompletionResult = {
         thinkingText: thinkingText.trim(),
         answerText,
@@ -685,10 +538,7 @@ export async function streamHoneybeeCompletion(
       finishReason = "abort";
     }
 
-    const answerText =
-      input.mode === "proof"
-        ? sanitizeProofModeText(rawAnswerText)
-        : rawAnswerText.trim();
+    const answerText = rawAnswerText.trim();
 
     const result: CompletionResult = {
       thinkingText: thinkingText.trim(),
@@ -707,10 +557,7 @@ export async function streamHoneybeeCompletion(
   } catch (err) {
     if (isAbortLikeError(err, signal)) {
       await flushParsers();
-      const answerText =
-        input.mode === "proof"
-          ? sanitizeProofModeText(rawAnswerText)
-          : rawAnswerText.trim();
+      const answerText = rawAnswerText.trim();
       return {
         thinkingText: thinkingText.trim(),
         answerText,

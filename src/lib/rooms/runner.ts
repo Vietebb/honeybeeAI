@@ -1,13 +1,8 @@
 import crypto from "node:crypto";
 import { getSupabaseAdmin, broadcastRoomEvent } from "@/lib/supabase/admin";
 import { ensureKnowledgeSeeded, retrieveKnowledge } from "@/lib/rag/retriever";
-import { streamHoneybeeCompletion, sanitizeProofModeText } from "@/lib/ai/client";
+import { streamHoneybeeCompletion } from "@/lib/ai/client";
 import { buildHoneybeeSystemPrompt } from "@/lib/ai/prompts";
-import {
-  isMathOlympiadPrompt,
-  needsPythonVerification,
-  runHiddenMathVerification,
-} from "@/lib/ai/math-solver";
 import {
   normalizeWhiteboardState,
   type HoneybeeMode,
@@ -95,28 +90,6 @@ function cleanWhiteboardText(text: string): string {
     .trim();
 }
 
-function extractProofInvariants(answer: string): string[] {
-  const sanitized = answer
-    .replace(/```[\s\S]*?```/g, "\n")
-    .replace(/\$\$[\s\S]*?\$\$/g, "\n")
-    .replace(/\\\[[\s\S]*?\\\]/g, "\n");
-
-  const lines = sanitized
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^[-*•\d.)\s]+/, "").trim())
-    .map((line) => cleanWhiteboardText(line))
-    .filter((line) => line.length >= 12 && line.length <= 120)
-    .filter((line) => !/[\\{}]|\$\$|\\\[|\\\]/.test(line));
-
-  const keywords =
-    /\b(invariant|proof|complexity|o\(|bound|monotonic|sliding|pointer|prefix|greedy|induction|contradiction|base case|pigeonhole|modular)\b/i;
-
-  return lines
-    .filter((line) => keywords.test(line))
-    .slice(0, 2)
-    .map((item) => truncateText(item, 90));
-}
-
 export function buildWhiteboardUpdate(params: {
   current: WhiteboardState;
   mode: HoneybeeMode;
@@ -124,36 +97,13 @@ export function buildWhiteboardUpdate(params: {
   answer: string;
   citations: RagCitation[];
 }): WhiteboardState {
-  const { current, mode, prompt, answer, citations } = params;
+  const { current, prompt, answer, citations } = params;
 
   const cleanTopicPrompt = cleanWhiteboardText(prompt);
   const nextTopic =
     truncateText(cleanTopicPrompt, 64) ||
     truncateText(cleanWhiteboardText(current.topic), 64) ||
     "Main Stage";
-
-  const extractedInvariants = mode === "proof" ? extractProofInvariants(answer) : [];
-
-  const mergeUnique = (incoming: string[], existing: string[], limit = 3): string[] => {
-    const seen = new Set<string>();
-    const result: string[] = [];
-    for (const item of [...incoming, ...existing]) {
-      const normalized = cleanWhiteboardText(item);
-      if (!normalized || /[\\{}]|\$\$|\\\[|\\\]/.test(normalized)) continue;
-      const truncated = truncateText(normalized, 90);
-      const key = truncated.toLowerCase();
-      if (seen.has(key)) continue;
-      seen.add(key);
-      result.push(truncated);
-      if (result.length >= limit) break;
-    }
-    return result;
-  };
-
-  const invariants =
-    mode === "proof"
-      ? mergeUnique(extractedInvariants, current.invariants, 3)
-      : mergeUnique([], current.invariants, 3);
 
   const mergedCitations: RagCitation[] = [];
   const seenCit = new Set<string>();
@@ -181,7 +131,7 @@ export function buildWhiteboardUpdate(params: {
 
   return {
     topic: nextTopic,
-    invariants,
+    invariants: [],
     lyricMotifs: [],
     rollingSummary: truncateText(rawSummary, 160),
     citations: mergedCitations,
@@ -268,7 +218,7 @@ export async function abortActiveRoomRun(
       queue_item_id: activeEntry?.queueItemId ?? null,
       author_handle: input.byHandle,
       role: "redirect",
-      mode: room.mode,
+      mode: "lyric",
       thinking_text: null,
       answer_text: redirectText,
       status: "completed",
@@ -288,7 +238,7 @@ export async function abortActiveRoomRun(
       room_id: room.id,
       author_id: input.userId,
       prompt: input.steer,
-      mode: room.mode,
+      mode: "lyric",
       source: "web",
       status: "queued",
     })
@@ -506,10 +456,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
     const chronologicalHistory = [...(recentMsgs ?? [])].reverse();
     const lastMessage = chronologicalHistory[chronologicalHistory.length - 1];
     const isRedirectContinuation = lastMessage?.role === "redirect";
-    const effectiveMode: HoneybeeMode =
-      prepared.itemMode === "lyric" && isMathOlympiadPrompt(prepared.prompt)
-        ? "proof"
-        : prepared.itemMode;
+    const effectiveMode: HoneybeeMode = "lyric";
 
     // Insert user prompt message
     const { data: userMessage, error: userMsgError } = await supabase
@@ -580,9 +527,9 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
       reason: "run_started",
     });
 
-    // Seed & retrieve domain RAG knowledge
+    // Seed & retrieve Olivia Rodrigo / music RAG knowledge
     await ensureKnowledgeSeeded(supabase);
-    const domain = effectiveMode === "lyric" ? "olivia_lyric" : "cp_math";
+    const domain = "olivia_lyric";
     const ragChunks = await retrieveKnowledge(supabase, {
       domain,
       query: prepared.prompt,
@@ -598,28 +545,10 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
       similarity: typeof chunk.similarity === "number" ? chunk.similarity : 0,
     }));
 
-    // Silent sandboxed math verification (never emits Python code to trace or UI)
-    let verifiedMathOutput: string | null = null;
-    if (
-      effectiveMode === "proof" &&
-      !isRedirectContinuation &&
-      needsPythonVerification(prepared.prompt)
-    ) {
-      try {
-        const verified = await runHiddenMathVerification(prepared.prompt, {
-          signal: controller.signal,
-        });
-        verifiedMathOutput = verified?.verifiedOutput ?? null;
-      } catch {
-        verifiedMathOutput = null;
-      }
-    }
-
     const systemPrompt = buildHoneybeeSystemPrompt(
       effectiveMode,
       ragChunks,
-      prepared.whiteboard,
-      verifiedMathOutput
+      prepared.whiteboard
     );
 
     const historyMessages = chronologicalHistory
@@ -676,10 +605,8 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
       controller.signal
     );
 
-    const rawAnswer = completion.answerText || answerText;
+    const finalAnswer = completion.answerText || answerText;
     const finalThinking = completion.thinkingText || thinkingText;
-    const finalAnswer =
-      effectiveMode === "proof" ? sanitizeProofModeText(rawAnswer) : rawAnswer;
 
     if (completion.aborted || controller.signal.aborted) {
       const isRedirectAbort =
@@ -833,20 +760,15 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
   } catch (err) {
     const abortReason = controller.signal.aborted ? controller.signal.reason : null;
     const isRedirectAbort = abortReason === "redirect";
-    const resolvedCatchMode: HoneybeeMode =
-      prepared.itemMode === "lyric" && isMathOlympiadPrompt(prepared.prompt)
-        ? "proof"
-        : prepared.itemMode;
+    const resolvedCatchMode: HoneybeeMode = "lyric";
 
     if (isRedirectAbort) {
-      const sanitizedPartial =
-        resolvedCatchMode === "proof" ? sanitizeProofModeText(answerText) : answerText;
       if (assistantMessageId) {
         await supabase
           .from("hb_messages")
           .update({
             thinking_text: thinkingText || null,
-            answer_text: sanitizedPartial,
+            answer_text: answerText,
             status: "redirected",
           })
           .eq("id", assistantMessageId);
@@ -859,7 +781,7 @@ export async function runRoomTurn(input: RunRoomTurnInput): Promise<RunRoomTurnR
         messageId: assistantMessageId,
         mode: resolvedCatchMode,
         thinkingText,
-        answerText: sanitizedPartial,
+        answerText,
         whiteboard: prepared.whiteboard,
         citations: [],
         redirected: true,

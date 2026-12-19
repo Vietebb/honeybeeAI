@@ -54,13 +54,10 @@ export function StudioShell({
 
   // Preserved user drafts
   const [promptDraft, setPromptDraft] = useState("");
-  const [promptModeOverride, setPromptModeOverride] =
-    useState<HoneybeeMode | null>(null);
   const [railQueueDraft, setRailQueueDraft] = useState("");
   const [steerDraft, setSteerDraft] = useState("");
 
   // Pending & inline error states
-  const [isModePending, setIsModePending] = useState(false);
   const [isSendPending, setIsSendPending] = useState(false);
   const [promptError, setPromptError] = useState<string | null>(null);
   const [isRailQueuePending, setIsRailQueuePending] = useState(false);
@@ -232,34 +229,9 @@ export function StudioShell({
     setIsAuthOpen(true);
   }, []);
 
-  const handleSwitchMode = useCallback(
-    async (nextMode: HoneybeeMode) => {
-      if (!state.room || state.room.mode === nextMode || isModePending) return;
-      setIsModePending(true);
-      try {
-        const res = await fetch(
-          `/api/rooms/${encodeURIComponent(slug)}/mode`,
-          {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode: nextMode }),
-          }
-        );
-        if (res.status === 401) {
-          openAuthPrompt(
-            "Claim a studio handle to switch between Lyric Mode and Proof Mode."
-          );
-          return;
-        }
-        if (res.ok) {
-          dispatch({ type: "MODE_CHANGED", mode: nextMode });
-        }
-      } finally {
-        setIsModePending(false);
-      }
-    },
-    [state.room, isModePending, slug, openAuthPrompt]
-  );
+  const handleSwitchMode = useCallback(() => {
+    // Studio operates exclusively in Olivia Rodrigo & music mode.
+  }, []);
 
   const handleToggleUpvote = useCallback(
     async (queueItemId: string) => {
@@ -483,12 +455,10 @@ export function StudioShell({
       const trimmed = raw.trim();
       if (!trimmed || trimmed.length > 1200 || isSendPending) return;
 
-      const modeToSend =
-        customMode ?? promptModeOverride ?? state.room?.mode ?? "lyric";
+      const modeToSend: HoneybeeMode = customMode ?? "lyric";
 
       if (customPrompt !== undefined) {
         setPromptDraft(customPrompt);
-        setPromptModeOverride(customMode ?? null);
       }
 
       setIsSendPending(true);
@@ -523,7 +493,6 @@ export function StudioShell({
 
         dispatch({ type: "QUEUE_UPSERT", item: data.item });
         setPromptDraft("");
-        setPromptModeOverride(null);
 
         // Auto-run immediately when room is IDLE; leave queued if a run just started concurrently
         const roomIdle = !state.room?.activeRunId && !runPendingRef.current;
@@ -540,8 +509,6 @@ export function StudioShell({
     },
     [
       promptDraft,
-      promptModeOverride,
-      state.room?.mode,
       state.room?.activeRunId,
       isSendPending,
       slug,
@@ -562,7 +529,7 @@ export function StudioShell({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: trimmed,
-          mode: state.room?.mode ?? "lyric",
+          mode: "lyric",
         }),
       });
 
@@ -592,13 +559,7 @@ export function StudioShell({
     } finally {
       setIsRailQueuePending(false);
     }
-  }, [
-    railQueueDraft,
-    isRailQueuePending,
-    slug,
-    state.room?.mode,
-    openAuthPrompt,
-  ]);
+  }, [railQueueDraft, isRailQueuePending, slug, openAuthPrompt]);
 
   const handleSubmitRedirect = useCallback(
     async (steerText: string) => {
@@ -749,22 +710,17 @@ export function StudioShell({
     [handleSendPrompt]
   );
 
-  const roomMode: HoneybeeMode = state.room?.mode ?? "lyric";
+  const roomMode: HoneybeeMode = "lyric";
   const latestCompletedAssistant =
     [...state.messages]
       .reverse()
       .find((m) => m.role === "assistant" && m.status === "completed") ?? null;
   const latestAssistantId = latestCompletedAssistant?.id ?? null;
-  const latestAssistantMode = latestCompletedAssistant?.mode ?? null;
   const latestAssistantAnswer = latestCompletedAssistant?.answerText ?? "";
   const latestAssistantCitations = latestCompletedAssistant?.ragCitations;
 
   useEffect(() => {
-    if (
-      roomMode !== "lyric" ||
-      !latestAssistantId ||
-      latestAssistantMode !== "lyric"
-    ) {
+    if (!latestAssistantId) {
       setSuggestedTracks([]);
       return;
     }
@@ -843,9 +799,7 @@ export function StudioShell({
       controller.abort();
     };
   }, [
-    roomMode,
     latestAssistantId,
-    latestAssistantMode,
     latestAssistantAnswer,
     latestAssistantCitations,
   ]);
@@ -873,7 +827,7 @@ export function StudioShell({
         presenceCount={state.presenceCount}
         wakingMessage={state.wakingMessage}
         telegramBotUsername={telegramBotUsername}
-        isModePending={isModePending}
+        isModePending={false}
         activeTrack={musicPlayer.activeTrack}
         isTrackPlaying={musicPlayer.isPlaying}
         onSwitchMode={handleSwitchMode}
@@ -995,10 +949,10 @@ export function StudioShell({
               </div>
             )}
             <RedirectDock
-              mode={state.room?.mode ?? "lyric"}
+              mode={roomMode}
               isStreaming={isStreaming}
               promptDraft={promptDraft}
-              promptModeOverride={promptModeOverride}
+              promptModeOverride={null}
               isSendPending={isSendPending}
               promptError={promptError}
               queueError={railQueueError}
@@ -1006,7 +960,7 @@ export function StudioShell({
               isRedirectPending={isRedirectPending}
               redirectError={redirectError}
               onChangePromptDraft={setPromptDraft}
-              onChangePromptMode={setPromptModeOverride}
+              onChangePromptMode={() => {}}
               onSendPrompt={() => handleSendPrompt()}
               onChangeSteerDraft={setSteerDraft}
               onSubmitRedirect={handleSubmitRedirect}
@@ -1024,7 +978,7 @@ export function StudioShell({
           <QueuePanel
             room={state.room}
             viewer={state.viewer}
-            roomMode={state.room?.mode ?? "lyric"}
+            roomMode={roomMode}
             queue={state.queue}
             isRunning={isStreaming}
             isHandoffPending={isHandoffPending}
@@ -1093,7 +1047,7 @@ export function StudioShell({
 
       <CreateRoomModal
         isOpen={isCreateRoomOpen}
-        defaultMode={state.room?.mode ?? "lyric"}
+        defaultMode={roomMode}
         onClose={() => setIsCreateRoomOpen(false)}
         onRequireAuth={(notice) => openAuthPrompt(notice)}
       />

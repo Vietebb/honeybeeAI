@@ -49,6 +49,7 @@ export function StudioMicTopicCard({
     viewer?.handle.toLowerCase() === effectiveDriverHandle?.toLowerCase();
 
   const topic = room?.whiteboard?.topic?.trim() ?? "";
+  const rollingSummary = room?.whiteboard?.rollingSummary?.trim() ?? "";
 
   async function handleClaimMic() {
     await onHandoffMic();
@@ -190,18 +191,32 @@ export function StudioMicTopicCard({
         </div>
       </div>
 
-      {/* Compact 1-line Current Topic indicator */}
-      {topic && (
-        <div className="flex items-center justify-between gap-2 border-t border-hairline bg-canvas/35 px-3.5 py-2">
-          <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
-            Current Topic
-          </span>
-          <span
-            className="min-w-0 truncate text-right font-serif text-xs font-medium text-ink-primary"
-            title={topic}
-          >
-            {topic}
-          </span>
+      {/* Compact Music Studio Context: CURRENT TOPIC + ROLLING MEMORY */}
+      {(topic || rollingSummary) && (
+        <div className="space-y-1.5 border-t border-hairline bg-canvas/35 px-3.5 py-2.5">
+          {topic && (
+            <div className="flex items-center justify-between gap-2">
+              <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                CURRENT TOPIC
+              </span>
+              <span
+                className="min-w-0 truncate text-right font-serif text-xs font-medium text-ink-primary"
+                title={topic}
+              >
+                {topic}
+              </span>
+            </div>
+          )}
+          {rollingSummary && (
+            <div className="space-y-0.5">
+              <span className="block font-mono text-[10px] uppercase tracking-wider text-ink-muted">
+                ROLLING MEMORY
+              </span>
+              <p className="line-clamp-2 text-[11px] leading-snug text-ink-secondary">
+                {rollingSummary}
+              </p>
+            </div>
+          )}
         </div>
       )}
     </div>

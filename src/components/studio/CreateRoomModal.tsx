@@ -3,27 +3,24 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Copy, Plus, X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { isValidRoomSlug } from "./studioState";
 import type { HoneybeeMode, RoomSummary } from "./types";
 
 interface CreateRoomModalProps {
   isOpen: boolean;
-  defaultMode: HoneybeeMode;
+  defaultMode?: HoneybeeMode;
   onClose: () => void;
   onRequireAuth: (notice: string) => void;
 }
 
 export function CreateRoomModal({
   isOpen,
-  defaultMode,
   onClose,
   onRequireAuth,
 }: CreateRoomModalProps) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
-  const [mode, setMode] = useState<HoneybeeMode>(defaultMode);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [created, setCreated] = useState<{
@@ -37,10 +34,9 @@ export function CreateRoomModal({
     if (!isOpen) return;
     setError(null);
     setCreated(null);
-    setMode(defaultMode);
     const id = window.setTimeout(() => titleRef.current?.focus(), 20);
     return () => window.clearTimeout(id);
-  }, [isOpen, defaultMode]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -79,7 +75,7 @@ export function CreateRoomModal({
         body: JSON.stringify({
           title: cleanTitle,
           ...(cleanSlug ? { slug: cleanSlug } : {}),
-          mode,
+          mode: "lyric",
         }),
       });
 
@@ -149,7 +145,7 @@ export function CreateRoomModal({
             <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
               {created
                 ? "Share the invite link or enter the room directly."
-                : "Spin up a live multiplayer room with its own whiteboard, queue, and mode."}
+                : "Spin up a live Olivia Rodrigo & music studio room with its own shared stage and upvotable queue."}
             </p>
           </div>
           <button
@@ -181,8 +177,8 @@ export function CreateRoomModal({
               >
                 {copied ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-proof" />
-                    <span className="text-proof">Copied</span>
+                    <Check className="h-3.5 w-3.5 text-lyric" />
+                    <span className="text-lyric">Copied</span>
                   </>
                 ) : (
                   <>
@@ -220,7 +216,7 @@ export function CreateRoomModal({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="DP Invariants & GUTS Night"
+                placeholder="GUTS & Honeybee Listening Room"
                 maxLength={80}
                 className="min-h-[44px] w-full rounded-md border border-hairline bg-elevated px-3 text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
               />
@@ -238,44 +234,10 @@ export function CreateRoomModal({
                 type="text"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
-                placeholder="dp-guts-session"
+                placeholder="guts-listening-night"
                 maxLength={48}
                 className="min-h-[44px] w-full rounded-md border border-hairline bg-elevated px-3 font-mono text-sm text-ink-primary placeholder:text-ink-muted focus:border-lyric focus:outline-none"
               />
-            </div>
-
-            <div>
-              <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-ink-secondary">
-                Starting Mode
-              </span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  aria-pressed={mode === "lyric"}
-                  onClick={() => setMode("lyric")}
-                  className={cn(
-                    "min-h-[44px] rounded-md border px-3 text-xs font-semibold transition-colors",
-                    mode === "lyric"
-                      ? "border-lyric bg-lyric text-canvas"
-                      : "border-hairline bg-elevated text-ink-secondary hover:text-ink-primary"
-                  )}
-                >
-                  Lyric Mode
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={mode === "proof"}
-                  onClick={() => setMode("proof")}
-                  className={cn(
-                    "min-h-[44px] rounded-md border px-3 text-xs font-semibold transition-colors",
-                    mode === "proof"
-                      ? "border-proof bg-proof text-canvas"
-                      : "border-hairline bg-elevated text-ink-secondary hover:text-ink-primary"
-                  )}
-                >
-                  Proof Mode
-                </button>
-              </div>
             </div>
 
             {error && (

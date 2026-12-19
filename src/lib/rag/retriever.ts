@@ -97,20 +97,7 @@ const GENERIC_QUERY_TOKENS = new Set([
   "rodrigo",
 ]);
 
-const SOFT_TOPIC_TOKENS = new Set(["beginner", "youtube", "video", "videos"]);
-
-const CP_OR_VIDEO_INTENT_RE =
-  /\b(leetcode|codeforces|youtube|video|videos|tutorial|tutorials|beginner|roadmap|two pointers|sliding window|binary search|prefix sum|dynamic programming|\bdp\b|knapsack|coin change|house robber|bfs|dfs|topological|kahn|monotonic|greedy|subarray|course schedule|islands)\b/i;
-
-function isCpTutorialChunk(
-  chunk: Pick<SeedCorpusEntry | KnowledgeChunk, "domain" | "sourceUrl">
-): boolean {
-  return (
-    chunk.domain === "cp_math" &&
-    Boolean(chunk.sourceUrl) &&
-    /youtube\.com|youtu\.be|tle-eliminators/i.test(chunk.sourceUrl ?? "")
-  );
-}
+const SOFT_TOPIC_TOKENS = new Set(["meaning", "lyrics", "song", "track"]);
 
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -440,15 +427,7 @@ export function rankSeedChunksByQuery(
     return a.idx - b.idx;
   });
 
-  const hasCpOrVideoIntent = CP_OR_VIDEO_INTENT_RE.test(cleanQuery);
-  const finalScored =
-    domain === "cp_math" &&
-    !hasCpOrVideoIntent &&
-    scored.some((item) => !isCpTutorialChunk(item.chunk))
-      ? scored.filter((item) => !isCpTutorialChunk(item.chunk))
-      : scored;
-
-  return finalScored.slice(0, Math.max(1, matchCount)).map((item) => item.chunk);
+  return scored.slice(0, Math.max(1, matchCount)).map((item) => item.chunk);
 }
 
 export type EmbeddingTaskType = "RETRIEVAL_DOCUMENT" | "RETRIEVAL_QUERY";
@@ -761,10 +740,7 @@ export async function retrieveKnowledge(
     "RETRIEVAL_QUERY"
   );
 
-  const rpcCandidateCount =
-    params.domain === "olivia_lyric"
-      ? Math.max(matchCount * 6, 24)
-      : Math.max(matchCount * 2, 8);
+  const rpcCandidateCount = Math.max(matchCount * 6, 24);
 
   try {
     const { data, error } = await supabaseAdmin.rpc(
@@ -785,17 +761,8 @@ export async function retrieveKnowledge(
         .map((chunk, idx) => {
           const lexical = scoreChunkAgainstQuery(chunk, cleanQuery);
           const strong = isStrongLexicalMatch(lexical);
-          const tutorialChunk = isCpTutorialChunk(chunk);
-
-          let passes = false;
-          if (chunk.domain === "cp_math") {
-            passes = tutorialChunk
-              ? strong
-              : strong || (queryEmbedding !== null && chunk.similarity >= 0.72);
-          } else {
-            passes =
-              strong || (queryEmbedding !== null && chunk.similarity >= 0.55);
-          }
+          const passes =
+            strong || (queryEmbedding !== null && chunk.similarity >= 0.55);
 
           return passes ? { chunk, lexical, strong, idx } : null;
         })
@@ -820,19 +787,11 @@ export async function retrieveKnowledge(
         return a.idx - b.idx;
       });
 
-      const hasCpOrVideoIntent = CP_OR_VIDEO_INTENT_RE.test(cleanQuery);
-      const finalFiltered =
-        params.domain === "cp_math" &&
-        !hasCpOrVideoIntent &&
-        filtered.some((item) => !isCpTutorialChunk(item.chunk))
-          ? filtered.filter((item) => !isCpTutorialChunk(item.chunk))
-          : filtered;
-
-      let combined = finalFiltered.map((item) => item.chunk);
+      let combined = filtered.map((item) => item.chunk);
 
       if (
         params.domain === "olivia_lyric" &&
-        finalFiltered.every((item) => item.lexical.phraseMatches === 0)
+        filtered.every((item) => item.lexical.phraseMatches === 0)
       ) {
         try {
           const { data: domainRows, error: tableError } = await supabaseAdmin
